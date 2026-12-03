@@ -3,12 +3,21 @@
 
 #include <QMainWindow>
 
+#include <QDir>
+#include <QFileDialog>
+#include <QHBoxLayout>
+#include <QLineEdit>
+#include <QPushButton>
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
-    ~MainWindow() override;
+
+private:
+    QLineEdit* dirEdit;
+    QPushButton* browseBtn;
 };
 #endif // MAINWINDOW_H
