@@ -3,6 +3,9 @@
 #include <QDebug>
 
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
+    if (m_process) return;
+    startButton->setEnabled(false);
+
     m_process = new QProcess(this);
 
     QString ffmpegName =
@@ -43,6 +46,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         }
         m_process->deleteLater();
         m_process = nullptr;
+        startButton->setEnabled(true);
     });
 
     QStringList args;
