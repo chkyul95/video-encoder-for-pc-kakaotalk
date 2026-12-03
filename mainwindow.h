@@ -37,6 +37,6 @@ private:
 
     QPushButton* startButton;
 
-    QProcess* m_process;
+    QProcess* m_process = nullptr;
 };
 #endif // MAINWINDOW_H
