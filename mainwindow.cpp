@@ -56,19 +56,19 @@ MainWindow::MainWindow(QWidget *parent)
     auto *dirLayout = new QHBoxLayout();
     dirEdit = new QLineEdit(central);
     dirEdit->setPlaceholderText("폴더 경로를 입력하거나 선택하세요...");
-    auto *browseBtn = new QPushButton("찾아보기...", central);
+    browseBtn = new QPushButton("찾아보기...", central);
 
     dirLayout->addWidget(dirEdit);
     dirLayout->addWidget(browseBtn);
 
     auto *codecGroup = new QGroupBox("코덱 설정", central);
     auto *codecLayout = new QHBoxLayout(codecGroup);
-    auto *radio_hevc = new QRadioButton("HEVC", central);
-    auto *radio_av1 = new QRadioButton("AV1", central);
+    radio_hevc = new QRadioButton("HEVC", central);
+    radio_av1 = new QRadioButton("AV1", central);
 
     radio_hevc->setChecked(true);
 
-    auto *group = new QButtonGroup(this);
+    group = new QButtonGroup(this);
     group->addButton(radio_hevc, 0);
     group->addButton(radio_av1, 1);
 
