@@ -3,10 +3,12 @@
 
 #include <QMainWindow>
 
+#include <QHBoxLayout>
+#include <QVBoxLayout>
+
 #include <QButtonGroup>
 #include <QDir>
 #include <QFileDialog>
-#include <QHBoxLayout>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QRadioButton>

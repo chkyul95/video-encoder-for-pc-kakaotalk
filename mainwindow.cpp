@@ -4,13 +4,17 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     auto *central = new QWidget(this);
-    auto *layout = new QHBoxLayout(central);
+    auto *mainLayout = new QVBoxLayout(central);
 
+    auto *dirLayout = new QHBoxLayout();
     auto *dirEdit = new QLineEdit(central);
     dirEdit->setPlaceholderText("폴더 경로를 입력하거나 선택하세요...");
-
     auto *browseBtn = new QPushButton("찾아보기...", central);
 
+    dirLayout->addWidget(dirEdit);
+    dirLayout->addWidget(browseBtn);
+
+    auto *codecLayout = new QHBoxLayout();
     auto *radio_hevc = new QRadioButton("HEVC", central);
     auto *radio_av1 = new QRadioButton("AV1", central);
 
@@ -20,10 +24,12 @@ MainWindow::MainWindow(QWidget *parent)
     group->addButton(radio_hevc, 0);
     group->addButton(radio_av1, 1);
 
-    layout->addWidget(dirEdit);
-    layout->addWidget(browseBtn);
-    layout->addWidget(radio_hevc);
-    layout->addWidget(radio_av1);
+    codecLayout->addWidget(radio_hevc);
+    codecLayout->addWidget(radio_av1);
+    codecLayout->addStretch();
+
+    mainLayout->addLayout(dirLayout);
+    mainLayout->addLayout(codecLayout);
 
     setCentralWidget(central);
 
