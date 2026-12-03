@@ -14,7 +14,8 @@ MainWindow::MainWindow(QWidget *parent)
     dirLayout->addWidget(dirEdit);
     dirLayout->addWidget(browseBtn);
 
-    auto *codecLayout = new QHBoxLayout();
+    auto *codecGroup = new QGroupBox("코덱 설정", central);
+    auto *codecLayout = new QHBoxLayout(codecGroup);
     auto *radio_hevc = new QRadioButton("HEVC", central);
     auto *radio_av1 = new QRadioButton("AV1", central);
 
@@ -29,7 +30,7 @@ MainWindow::MainWindow(QWidget *parent)
     codecLayout->addStretch();
 
     mainLayout->addLayout(dirLayout);
-    mainLayout->addLayout(codecLayout);
+    mainLayout->addWidget(codecGroup);
 
     setCentralWidget(central);
 
