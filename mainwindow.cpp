@@ -15,8 +15,11 @@ void MainWindow::startEncoding(const QString &inputPath, const QString outputPat
 
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         qDebug() << "프로세스 실행 에러: " << error;
-        m_process->deleteLater();
-        m_process = nullptr;
+        if (error == QProcess::FailedToStart && m_process) {
+            m_process->deleteLater();
+            m_process = nullptr;
+            startButton->setEnabled(true);
+        }
     });
 
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
