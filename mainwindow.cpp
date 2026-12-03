@@ -1,5 +1,9 @@
 #include "mainwindow.h"
 
+void onStartClicked() {
+
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -21,7 +25,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     radio_hevc->setChecked(true);
 
-    auto *group =new QButtonGroup(this);
+    auto *group = new QButtonGroup(this);
     group->addButton(radio_hevc, 0);
     group->addButton(radio_av1, 1);
 
@@ -29,8 +33,11 @@ MainWindow::MainWindow(QWidget *parent)
     codecLayout->addWidget(radio_av1);
     codecLayout->addStretch();
 
+    auto *startButton = new QPushButton("인코딩 시작", central);
+
     mainLayout->addLayout(dirLayout);
     mainLayout->addWidget(codecGroup);
+    mainLayout->addWidget(startButton);
 
     setCentralWidget(central);
 
@@ -43,6 +50,8 @@ MainWindow::MainWindow(QWidget *parent)
             dirEdit->setText(selectedDir);
         }
     });
+
+    connect(startButton, &QPushButton::clicked, this, &onStartClicked);
 }
 
 

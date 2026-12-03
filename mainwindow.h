@@ -29,5 +29,7 @@ private:
     QRadioButton* radio_av1;
 
     QButtonGroup* group;
+
+    QPushButton* startButton;
 };
 #endif // MAINWINDOW_H
