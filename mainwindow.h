@@ -3,11 +3,13 @@
 
 #include <QMainWindow>
 
+#include <QButtonGroup>
 #include <QDir>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QRadioButton>
 
 class MainWindow : public QMainWindow
 {
@@ -19,5 +21,10 @@ public:
 private:
     QLineEdit* dirEdit;
     QPushButton* browseBtn;
+
+    QRadioButton* radio_hevc;
+    QRadioButton* radio_av1;
+
+    QButtonGroup* group;
 };
 #endif // MAINWINDOW_H

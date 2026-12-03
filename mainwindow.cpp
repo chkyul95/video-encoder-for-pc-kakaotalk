@@ -11,8 +11,19 @@ MainWindow::MainWindow(QWidget *parent)
 
     auto *browseBtn = new QPushButton("찾아보기...", central);
 
+    auto *radio_hevc = new QRadioButton("HEVC", central);
+    auto *radio_av1 = new QRadioButton("AV1", central);
+
+    radio_hevc->setChecked(true);
+
+    auto *group =new QButtonGroup(this);
+    group->addButton(radio_hevc, 0);
+    group->addButton(radio_av1, 1);
+
     layout->addWidget(dirEdit);
     layout->addWidget(browseBtn);
+    layout->addWidget(radio_hevc);
+    layout->addWidget(radio_av1);
 
     setCentralWidget(central);
 
@@ -25,8 +36,6 @@ MainWindow::MainWindow(QWidget *parent)
             dirEdit->setText(selectedDir);
         }
     });
-
-
 }
 
 
