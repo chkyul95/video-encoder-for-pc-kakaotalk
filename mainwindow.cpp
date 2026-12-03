@@ -13,6 +13,12 @@ void MainWindow::startEncoding(const QString &inputPath, const QString outputPat
 #endif
     QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
 
+    connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
+        qDebug() << "프로세스 실행 에러: " << error;
+        m_process->deleteLater();
+        m_process = nullptr;
+    });
+
     connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
         while (m_process->canReadLine()) {
             QString line = QString::fromUtf8(m_process->readLine()).trimmed();
