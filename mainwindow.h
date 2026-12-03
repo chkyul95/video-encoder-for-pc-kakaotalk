@@ -24,7 +24,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
 private slots:
-    void startEncoding(const QString &inputPath, const QString outputPath);
+    void startEncoding(const QString &inputPath, const QString &outputPath);
 
 private:
     QLineEdit* dirEdit;

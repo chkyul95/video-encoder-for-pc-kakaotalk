@@ -2,7 +2,7 @@
 
 #include <QDebug>
 
-void MainWindow::startEncoding(const QString &inputPath, const QString outputPath) {
+void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     m_process = new QProcess(this);
 
     QString ffmpegName =
