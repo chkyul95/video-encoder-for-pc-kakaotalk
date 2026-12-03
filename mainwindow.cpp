@@ -49,10 +49,12 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         startButton->setEnabled(true);
     });
 
+    QString videoCodec = (group->checkedId() == 0) ? "libx265" : "libsvtav1";
+
     QStringList args;
     args << "-y"
          << "-i" << inputPath
-         << "-c:v" << "libsvtav1"
+         << "-c:v" << videoCodec
          << "-b:v" << "2000k"
          << "-progress" << "pipe:1"
          << outputPath;
