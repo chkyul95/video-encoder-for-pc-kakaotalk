@@ -76,7 +76,7 @@ MainWindow::MainWindow(QWidget *parent)
     codecLayout->addWidget(radio_av1);
     codecLayout->addStretch();
 
-    auto *startButton = new QPushButton("인코딩 시작", central);
+    startButton = new QPushButton("인코딩 시작", central);
 
     mainLayout->addLayout(dirLayout);
     mainLayout->addWidget(codecGroup);
