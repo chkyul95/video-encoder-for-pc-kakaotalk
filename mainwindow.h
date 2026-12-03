@@ -7,10 +7,12 @@
 #include <QVBoxLayout>
 
 #include <QButtonGroup>
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
 #include <QGroupBox>
 #include <QLineEdit>
+#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 
@@ -20,6 +22,9 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+
+private slots:
+    void startEncoding(const QString &inputPath, const QString outputPath);
 
 private:
     QLineEdit* dirEdit;
@@ -31,5 +36,7 @@ private:
     QButtonGroup* group;
 
     QPushButton* startButton;
+
+    QProcess* m_process;
 };
 #endif // MAINWINDOW_H

@@ -1,7 +1,50 @@
 #include "mainwindow.h"
 
-void onStartClicked() {
+#include <QDebug>
 
+void MainWindow::startEncoding(const QString &inputPath, const QString outputPath) {
+    m_process = new QProcess(this);
+
+    QString ffmpegName =
+#ifdef Q_OS_WIN
+        "ffmpeg.exe";
+#else
+        "ffmpeg";
+#endif
+    QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
+
+    connect(m_process, &QProcess::readyReadStandardOutput, this, [this]() {
+        while (m_process->canReadLine()) {
+            QString line = QString::fromUtf8(m_process->readLine()).trimmed();
+            if (line.startsWith("out_time_us=")) {
+                qint64 currentUs = line.mid(12).toLongLong();
+            }
+        }
+    });
+
+    connect(m_process, &QProcess::readyReadStandardError, this, [this]() {
+        qDebug() << m_process->readAllStandardError();
+    });
+
+    connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            qDebug() << "인코딩 성공!";
+        } else {
+            qDebug() << "인코딩 실패 또는 강제 종료";
+        }
+        m_process->deleteLater();
+        m_process = nullptr;
+    });
+
+    QStringList args;
+    args << "-y"
+         << "-i" << inputPath
+         << "-c:v" << "libsvtav1"
+         << "-b:v" << "2000k"
+         << "-progress" << "pipe:1"
+         << outputPath;
+
+    m_process->start(ffmpegPath, args);
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -11,7 +54,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *mainLayout = new QVBoxLayout(central);
 
     auto *dirLayout = new QHBoxLayout();
-    auto *dirEdit = new QLineEdit(central);
+    dirEdit = new QLineEdit(central);
     dirEdit->setPlaceholderText("폴더 경로를 입력하거나 선택하세요...");
     auto *browseBtn = new QPushButton("찾아보기...", central);
 
@@ -41,7 +84,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     setCentralWidget(central);
 
-    connect(browseBtn, &QPushButton::clicked, this, [this, dirEdit]() {
+    connect(browseBtn, &QPushButton::clicked, this, [this]() {
         QString startDir = dirEdit->text().isEmpty() ? QDir::homePath() : dirEdit->text();
 
         QString selectedDir = QFileDialog::getExistingDirectory(this, "디렉토리 선택", startDir, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
@@ -51,7 +94,12 @@ MainWindow::MainWindow(QWidget *parent)
         }
     });
 
-    connect(startButton, &QPushButton::clicked, this, &onStartClicked);
+    connect(startButton, &QPushButton::clicked, this, [this]() {
+        QString inputPath = dirEdit->text();
+        QString outputPath = ".";
+
+        startEncoding(inputPath, outputPath);
+    });
 }
 
 
