@@ -119,6 +119,9 @@ MainWindow::MainWindow(QWidget *parent)
 
     setCentralWidget(central);
 
+    setWindowTitle("PC카톡용 동영상 인코더");
+    resize(400, 150);
+
     connect(inputBrowseBtn, &QPushButton::clicked, this, [this]() {
         QString startDir = inputEdit->text().isEmpty() ? QDir::homePath() : inputEdit->text();
 
