@@ -10,8 +10,10 @@
 #include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileDialog>
 #include <QGroupBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QProcess>
 #include <QProgressBar>
@@ -45,9 +47,12 @@ private:
     QPushButton* startButton;
     QPushButton* cancelButton;
     QProgressBar* progressBar;
+    QLabel* statusLabel;
 
     QProcess* m_process = nullptr;
     qint64 m_totalDurationUs = 0;
     bool m_isCancelled = false;
+
+    QElapsedTimer m_timer;
 };
 #endif // MAINWINDOW_H

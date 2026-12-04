@@ -4,6 +4,21 @@
 #include <QMessageBox>
 #include <QRegularExpression>
 
+static QString formatDuration(qint64 sec) {
+    if (sec < 0) sec = 0;
+    qint64 h = sec / 3600;
+    qint64 m = (sec % 3600) / 60;
+    qint64 s = sec % 60;
+
+    if (h > 0) {
+        return QString("%1시간 %2분 %3초").arg(h).arg(m, 2, 10, QChar('0')).arg(s, 2, 10, QChar('0'));
+    }
+    if (m > 0) {
+        return QString("%1분 %2초").arg(m).arg(s, 2, 10, QChar('0'));
+    }
+    return QString("%1초").arg(s);
+}
+
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process) return;
 
@@ -19,6 +34,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     m_isCancelled = false;
     m_totalDurationUs = 0;
     progressBar->setValue(0);
+    statusLabel->setText("인코딩 준비 중...");
 
     startButton->setEnabled(false);
     cancelButton->setEnabled(true);
@@ -39,6 +55,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             m_process->deleteLater();
             m_process = nullptr;
             startButton->setEnabled(true);
+            cancelButton->setEnabled(false);
+            progressBar->setValue(0);
+            statusLabel->setText("FFmpeg 실행 실패");
         }
     });
 
@@ -48,11 +67,22 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             if (line.startsWith("out_time_us=")) {
                 qint64 currentUs = line.mid(12).toLongLong();
                 if (m_totalDurationUs > 0) {
-                    int percent = static_cast<int>((static_cast<double>(currentUs) / m_totalDurationUs) * 100.0);
+                    double ratio = static_cast<double>(currentUs) / m_totalDurationUs;
+                    int percent = static_cast<int>(ratio * 100.0);
                     progressBar->setValue(qBound(0, percent, 100));
+
+                    qint64 elapsedMs = m_timer.elapsed();
+                    if (elapsedMs > 1000 && ratio > 0.01) {
+                        qint64 totalEstMs = static_cast<qint64>(elapsedMs / ratio);
+                        qint64 remainingSec = (totalEstMs - elapsedMs) / 1000;
+                        statusLabel->setText(QString("남은 시간: 약 %1").arg(formatDuration(remainingSec)));
+                    } else {
+                        statusLabel->setText("남은 시간 계산 중...");
+                    }
                 }
             } else if (line == "progress=end") {
                 progressBar->setValue(100);
+                statusLabel->setText("마무리 작업 중...");
             }
         }
     });
@@ -75,6 +105,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     connect(m_process, &QProcess::finished, this, [this, outputPath](int exitCode, QProcess::ExitStatus exitStatus) {
         if (m_isCancelled) {
             progressBar->setValue(0);
+            statusLabel->setText("인코딩 취소됨");
             qDebug() << "인코딩이 사용자에 의해 중단되었습니다.";
             QMessageBox::warning(this, "취소됨", "인코딩이 중단되었습니다.");
 
@@ -83,16 +114,18 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             }
         } else if (exitStatus == QProcess::NormalExit && exitCode == 0) {
             progressBar->setValue(100);
+            qint64 totalSec = m_timer.elapsed() / 1000;
+            statusLabel->setText(QString("완료! (소요 시간: %1)").arg(formatDuration(totalSec)));
             qDebug() << "인코딩 성공!";
             QMessageBox::information(this, "완료", "인코딩이 완료되었습니다.");
         } else {
             progressBar->setValue(0);
+            statusLabel->setText("인코딩 실패");
             qDebug() << "인코딩 실패 또는 강제 종료";
             QMessageBox::critical(this, "오류", "인코딩 중 오류가 발생했습니다.");
         }
         m_process->deleteLater();
         m_process = nullptr;
-
         startButton->setEnabled(true);
         cancelButton->setEnabled(false);
     });
@@ -107,6 +140,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-progress" << "pipe:1"
          << outputPath;
 
+    m_timer.start();
     m_process->start(ffmpegPath, args);
 }
 
@@ -149,6 +183,9 @@ MainWindow::MainWindow(QWidget *parent)
     progressBar->setValue(0);
     progressBar->setTextVisible(true);
 
+    statusLabel = new QLabel("대기 중", central);
+    statusLabel->setAlignment(Qt::AlignCenter);
+
     auto *btnLayout = new QHBoxLayout();
     startButton = new QPushButton("인코딩 시작", central);
     cancelButton = new QPushButton("강제 종료", central);
@@ -161,6 +198,7 @@ MainWindow::MainWindow(QWidget *parent)
     mainLayout->addLayout(outputLayout);
     mainLayout->addWidget(codecGroup);
     mainLayout->addWidget(progressBar);
+    mainLayout->addWidget(statusLabel);
     mainLayout->addLayout(btnLayout);
 
     setCentralWidget(central);
