@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QMessageBox>
+#include <QRegularExpression>
 
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process) return;
@@ -15,6 +16,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
+    m_totalDurationUs = 0;
+    progressBar->setValue(0);
     startButton->setEnabled(false);
 
     m_process = new QProcess(this);
@@ -41,20 +44,38 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             QString line = QString::fromUtf8(m_process->readLine()).trimmed();
             if (line.startsWith("out_time_us=")) {
                 qint64 currentUs = line.mid(12).toLongLong();
-                Q_UNUSED(currentUs);
+                if (m_totalDurationUs > 0) {
+                    int percent = static_cast<int>((static_cast<double>(currentUs) / m_totalDurationUs) * 100.0);
+                    progressBar->setValue(qBound(0, percent, 100));
+                }
+            } else if (line == "progress=end") {
+                progressBar->setValue(100);
             }
         }
     });
 
     connect(m_process, &QProcess::readyReadStandardError, this, [this]() {
-        qDebug() << m_process->readAllStandardError();
+        QString errOutput = QString::fromUtf8(m_process->readAllStandardError());
+
+        if (m_totalDurationUs == 0) {
+            static QRegularExpression rx(R"(Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?))");
+            auto match = rx.match(errOutput);
+            if (match.hasMatch()) {
+                int hours = match.captured(1).toInt();
+                int mins = match.captured(2).toInt();
+                double secs = match.captured(3).toDouble();
+                m_totalDurationUs = static_cast<qint64>((hours * 3600.0 + mins * 60.0 + secs) * 1000000.0);
+            }
+        }
     });
 
     connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
         if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+            progressBar->setValue(100);
             qDebug() << "인코딩 성공!";
             QMessageBox::information(this, "완료", "인코딩이 완료되었습니다.");
         } else {
+            progressBar->setValue(0);
             qDebug() << "인코딩 실패 또는 강제 종료";
             QMessageBox::critical(this, "오류", "인코딩 중 오류가 발생했습니다.");
         }
@@ -110,17 +131,23 @@ MainWindow::MainWindow(QWidget *parent)
     codecLayout->addWidget(radio_av1);
     codecLayout->addStretch();
 
+    progressBar = new QProgressBar(central);
+    progressBar->setRange(0, 100);
+    progressBar->setValue(0);
+    progressBar->setTextVisible(true);
+
     startButton = new QPushButton("인코딩 시작", central);
 
     mainLayout->addLayout(inputLayout);
     mainLayout->addLayout(outputLayout);
     mainLayout->addWidget(codecGroup);
+    mainLayout->addWidget(progressBar);
     mainLayout->addWidget(startButton);
 
     setCentralWidget(central);
 
     setWindowTitle("PC카톡용 동영상 인코더");
-    resize(400, 150);
+    resize(420, 200);
 
     connect(inputBrowseBtn, &QPushButton::clicked, this, [this]() {
         QString startDir = inputEdit->text().isEmpty() ? QDir::homePath() : inputEdit->text();

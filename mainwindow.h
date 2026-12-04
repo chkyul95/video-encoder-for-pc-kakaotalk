@@ -13,6 +13,7 @@
 #include <QGroupBox>
 #include <QLineEdit>
 #include <QProcess>
+#include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
 
@@ -38,6 +39,9 @@ private:
     QButtonGroup* group;
 
     QPushButton* startButton;
+    QProgressBar* progressBar;
+
     QProcess* m_process = nullptr;
+    qint64 m_totalDurationUs = 0;
 };
 #endif // MAINWINDOW_H
