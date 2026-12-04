@@ -27,16 +27,17 @@ private slots:
     void startEncoding(const QString &inputPath, const QString &outputPath);
 
 private:
-    QLineEdit* dirEdit;
-    QPushButton* browseBtn;
+    QLineEdit* inputEdit;
+    QPushButton* inputBrowseBtn;
+
+    QLineEdit* outputEdit;
+    QPushButton* outputBrowseBtn;
 
     QRadioButton* radio_hevc;
     QRadioButton* radio_av1;
-
     QButtonGroup* group;
 
     QPushButton* startButton;
-
     QProcess* m_process = nullptr;
 };
 #endif // MAINWINDOW_H

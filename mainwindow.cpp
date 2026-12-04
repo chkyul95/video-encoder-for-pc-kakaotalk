@@ -1,9 +1,20 @@
 #include "mainwindow.h"
 
 #include <QDebug>
+#include <QMessageBox>
 
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process) return;
+
+    if (inputPath.isEmpty() || !QFileInfo::exists(inputPath)) {
+        QMessageBox::warning(this, "경고", "입력 영상 파일이 올바르지 않습니다.");
+        return;
+    }
+    if (outputPath.isEmpty()) {
+        QMessageBox::warning(this, "경고", "출력 파일 경로를 지정해 주세요.");
+        return;
+    }
+
     startButton->setEnabled(false);
 
     m_process = new QProcess(this);
@@ -30,6 +41,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             QString line = QString::fromUtf8(m_process->readLine()).trimmed();
             if (line.startsWith("out_time_us=")) {
                 qint64 currentUs = line.mid(12).toLongLong();
+                Q_UNUSED(currentUs);
             }
         }
     });
@@ -41,8 +53,10 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
         if (exitStatus == QProcess::NormalExit && exitCode == 0) {
             qDebug() << "인코딩 성공!";
+            QMessageBox::information(this, "완료", "인코딩이 완료되었습니다.");
         } else {
             qDebug() << "인코딩 실패 또는 강제 종료";
+            QMessageBox::critical(this, "오류", "인코딩 중 오류가 발생했습니다.");
         }
         m_process->deleteLater();
         m_process = nullptr;
@@ -68,19 +82,24 @@ MainWindow::MainWindow(QWidget *parent)
     auto *central = new QWidget(this);
     auto *mainLayout = new QVBoxLayout(central);
 
-    auto *dirLayout = new QHBoxLayout();
-    dirEdit = new QLineEdit(central);
-    dirEdit->setPlaceholderText("폴더 경로를 입력하거나 선택하세요...");
-    browseBtn = new QPushButton("찾아보기...", central);
+    auto *inputLayout = new QHBoxLayout();
+    inputEdit = new QLineEdit(central);
+    inputEdit->setPlaceholderText("입력 영상 파일을 선택하세요...");
+    inputBrowseBtn = new QPushButton("입력 파일...", central);
+    inputLayout->addWidget(inputEdit);
+    inputLayout->addWidget(inputBrowseBtn);
 
-    dirLayout->addWidget(dirEdit);
-    dirLayout->addWidget(browseBtn);
+    auto *outputLayout = new QHBoxLayout();
+    outputEdit = new QLineEdit(central);
+    outputEdit->setPlaceholderText("출력 파일 경로...");
+    outputBrowseBtn = new QPushButton("저장 위치...", central);
+    outputLayout->addWidget(outputEdit);
+    outputLayout->addWidget(outputBrowseBtn);
 
     auto *codecGroup = new QGroupBox("코덱 설정", central);
     auto *codecLayout = new QHBoxLayout(codecGroup);
     radio_hevc = new QRadioButton("HEVC", central);
     radio_av1 = new QRadioButton("AV1", central);
-
     radio_hevc->setChecked(true);
 
     group = new QButtonGroup(this);
@@ -93,27 +112,49 @@ MainWindow::MainWindow(QWidget *parent)
 
     startButton = new QPushButton("인코딩 시작", central);
 
-    mainLayout->addLayout(dirLayout);
+    mainLayout->addLayout(inputLayout);
+    mainLayout->addLayout(outputLayout);
     mainLayout->addWidget(codecGroup);
     mainLayout->addWidget(startButton);
 
     setCentralWidget(central);
 
-    connect(browseBtn, &QPushButton::clicked, this, [this]() {
-        QString startDir = dirEdit->text().isEmpty() ? QDir::homePath() : dirEdit->text();
+    connect(inputBrowseBtn, &QPushButton::clicked, this, [this]() {
+        QString startDir = inputEdit->text().isEmpty() ? QDir::homePath() : inputEdit->text();
 
-        QString selectedDir = QFileDialog::getExistingDirectory(this, "디렉토리 선택", startDir, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+        QString selectedFile = QFileDialog::getOpenFileName(
+            this,
+            "입력 영상 선택",
+            startDir,
+            "비디오 파일 (*.mp4 *.mkv *.avi *.mov *.wmv *.flv);;모든 파일 (*.*)"
+        );
 
-        if (!selectedDir.isEmpty()) {
-            dirEdit->setText(selectedDir);
+        if (!selectedFile.isEmpty()) {
+            inputEdit->setText(selectedFile);
+
+            QFileInfo fi(selectedFile);
+            QString defaultOutputPath = fi.dir().filePath(fi.baseName() + "_encoded.mp4");
+            outputEdit->setText(defaultOutputPath);
+        }
+    });
+
+    connect(outputBrowseBtn, &QPushButton::clicked, this, [this]() {
+        QString startPath = outputEdit->text().isEmpty() ? QDir::homePath() : outputEdit->text();
+
+        QString saveFile = QFileDialog::getSaveFileName(
+            this,
+            "출력 영상 지정 위치",
+            startPath,
+            "MP4 파일 (*.mp4);;MKV 파일(*.mkv);;모든 파일 (*.*)"
+        );
+
+        if (!saveFile.isEmpty()) {
+            outputEdit->setText(saveFile);
         }
     });
 
     connect(startButton, &QPushButton::clicked, this, [this]() {
-        QString inputPath = dirEdit->text();
-        QString outputPath = ".";
-
-        startEncoding(inputPath, outputPath);
+        startEncoding(inputEdit->text(), outputEdit->text());
     });
 }
 
