@@ -16,9 +16,12 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
+    m_isCancelled = false;
     m_totalDurationUs = 0;
     progressBar->setValue(0);
+
     startButton->setEnabled(false);
+    cancelButton->setEnabled(true);
 
     m_process = new QProcess(this);
 
@@ -69,8 +72,16 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         }
     });
 
-    connect(m_process, &QProcess::finished, this, [this](int exitCode, QProcess::ExitStatus exitStatus) {
-        if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+    connect(m_process, &QProcess::finished, this, [this, outputPath](int exitCode, QProcess::ExitStatus exitStatus) {
+        if (m_isCancelled) {
+            progressBar->setValue(0);
+            qDebug() << "인코딩이 사용자에 의해 중단되었습니다.";
+            QMessageBox::warning(this, "취소됨", "인코딩이 중단되었습니다.");
+
+            if (QFile::exists(outputPath)) {
+                QFile::remove(outputPath);
+            }
+        } else if (exitStatus == QProcess::NormalExit && exitCode == 0) {
             progressBar->setValue(100);
             qDebug() << "인코딩 성공!";
             QMessageBox::information(this, "완료", "인코딩이 완료되었습니다.");
@@ -81,7 +92,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         }
         m_process->deleteLater();
         m_process = nullptr;
+
         startButton->setEnabled(true);
+        cancelButton->setEnabled(false);
     });
 
     QString videoCodec = (group->checkedId() == 0) ? "libx265" : "libsvtav1";
@@ -136,13 +149,19 @@ MainWindow::MainWindow(QWidget *parent)
     progressBar->setValue(0);
     progressBar->setTextVisible(true);
 
+    auto *btnLayout = new QHBoxLayout();
     startButton = new QPushButton("인코딩 시작", central);
+    cancelButton = new QPushButton("강제 종료", central);
+    cancelButton->setEnabled(false);
+
+    btnLayout->addWidget(startButton);
+    btnLayout->addWidget(cancelButton);
 
     mainLayout->addLayout(inputLayout);
     mainLayout->addLayout(outputLayout);
     mainLayout->addWidget(codecGroup);
     mainLayout->addWidget(progressBar);
-    mainLayout->addWidget(startButton);
+    mainLayout->addLayout(btnLayout);
 
     setCentralWidget(central);
 
@@ -186,6 +205,21 @@ MainWindow::MainWindow(QWidget *parent)
     connect(startButton, &QPushButton::clicked, this, [this]() {
         startEncoding(inputEdit->text(), outputEdit->text());
     });
+
+    connect(cancelButton, &QPushButton::clicked, this, [this]() {
+        if (m_process && m_process->state() != QProcess::NotRunning) {
+            m_isCancelled = true;
+            m_process->kill();
+        }
+    });
 }
 
+void MainWindow::closeEvent(QCloseEvent *event) {
+    if (m_process && m_process->state() != QProcess::NotRunning) {
+        m_isCancelled = true;
+        m_process->kill();
+        m_process->waitForFinished(1000);
+    }
+    event->accept();
+}
 

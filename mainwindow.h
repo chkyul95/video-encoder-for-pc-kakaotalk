@@ -7,6 +7,7 @@
 #include <QVBoxLayout>
 
 #include <QButtonGroup>
+#include <QCloseEvent>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileDialog>
@@ -24,6 +25,9 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private slots:
     void startEncoding(const QString &inputPath, const QString &outputPath);
 
@@ -39,9 +43,11 @@ private:
     QButtonGroup* group;
 
     QPushButton* startButton;
+    QPushButton* cancelButton;
     QProgressBar* progressBar;
 
     QProcess* m_process = nullptr;
     qint64 m_totalDurationUs = 0;
+    bool m_isCancelled = false;
 };
 #endif // MAINWINDOW_H
