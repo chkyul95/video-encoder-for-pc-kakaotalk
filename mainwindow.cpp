@@ -571,6 +571,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(outputBrowseBtn, &QPushButton::clicked, this, [this]() {
         QString startPath = outputEdit->text().isEmpty() ? QDir::homePath() : outputEdit->text();
+        if (startPath.isEmpty()) {
+            startPath = inputEdit->text().isEmpty()
+                            ? QDir::homePath()
+                            : QFileInfo(inputEdit->text()).absolutePath();s
+        }
 
         QString saveFile = QFileDialog::getSaveFileName(
             this,
@@ -591,6 +596,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(cancelButton, &QPushButton::clicked, this, [this]() {
         if (m_process && m_process->state() != QProcess::NotRunning) {
             m_isCancelled = true;
+            cancelButton->setEnabled(false);
+            statusLabel->setText("인코딩 중단 중...");
             m_process->kill();
         }
     });
