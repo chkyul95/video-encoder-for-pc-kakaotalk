@@ -318,8 +318,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         while (m_process->canReadLine()) {
             QString line = QString::fromUtf8(m_process->readLine()).trimmed();
             if (line.startsWith("out_time_us=")) {
-                qint64 currentUs = line.mid(12).toLongLong();
-                if (m_totalDurationUs > 0) {
+                bool ok = false;
+                qint64 currentUs = line.mid(12).toLongLong(&ok);
+                if (ok && m_totalDurationUs > 0) {
                     double ratio = static_cast<double>(currentUs) / m_totalDurationUs;
                     int percent = static_cast<int>(ratio * 100.0);
                     progressBar->setValue(qBound(0, percent, 100));
