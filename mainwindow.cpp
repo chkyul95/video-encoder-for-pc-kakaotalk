@@ -263,7 +263,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
-    if (QFileInfo::exists(outputPath)) {
+    if (QFileInfo::exists(trimmedOutputPath)) {
         auto reply = QMessageBox::question(
             this,
             "덮어쓰기 확인",
