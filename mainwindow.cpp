@@ -427,6 +427,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-b:a" << QString("%1k").arg(audioBitrateKbps);
 
     if (outputPath.endsWith(".mp4", Qt::CaseInsensitive)) {
+        if (videoCodec.contains("hevc") || videoCodec == "libx265") {
+            args << "-tag:v" << "hvc1";
+        }
         args << "-movflags" << "+faststart";
     }
 
