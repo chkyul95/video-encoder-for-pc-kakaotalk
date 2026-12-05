@@ -290,6 +290,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     int videoBitrateKbps = static_cast<int>(videoBitrateBps / 1000.0);
     videoBitrateKbps = std::clamp(videoBitrateKbps, 150, 8000);
 
+    int maxRateKbps = static_cast<int>(videoBitrateKbps * 1.15);
+    int bufSizeKbps = videoBitrateKbps * 2;
+
     qDebug() << "영상 길이:" << durationSec << "초 | 계산된 비디오 비트레이트:" << videoBitrateKbps << "kbps";
 
     QString videoCodec = accelCombo->currentData().toString();
@@ -400,6 +403,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-i" << inputPath
          << "-c:v" << videoCodec
          << "-b:v" << QString("%1k").arg(videoBitrateKbps)
+         << "-maxrate" << QString("%1k").arg(maxRateKbps)
+         << "-bufsize" << QString("%1k").arg(bufSizeKbps)
          << "-pix_fmt" << "yuv420p"
          << "-vf" << "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
          << "-c:a" << "aac"
