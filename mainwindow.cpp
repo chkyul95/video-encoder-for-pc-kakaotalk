@@ -333,6 +333,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
     m_isCancelled = false;
     m_lastErrorLog.clear();
+    m_currentOutputPath = trimmedOutputPath;
     progressBar->setValue(0);
     statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps)").arg(videoBitrateKbps));
 
@@ -427,6 +428,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
         m_process->deleteLater();
         m_process = nullptr;
+        m_currentOutputPath.clear();
         setEncodingUiState(false);
     });
 
