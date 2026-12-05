@@ -249,13 +249,11 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         }
     }
 
-    QString ffmpegName =
-#ifdef Q_OS_WIN
-        "ffmpeg.exe";
-#else
-        "ffmpeg";
-#endif
-    QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
+    QString ffmpegPath = findFfmpegPath();
+    if (ffmpegPath.isEmpty()) {
+        QMessageBox::critical(this, "오류", "FFmpeg 실행 파일을 찾을 수 없습니다.");
+        return;
+    }
 
     double durationSec = getVideoDuration(ffmpegPath, inputPath);
     if (durationSec <= 0.0) {
