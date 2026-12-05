@@ -398,6 +398,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         setEncodingUiState(false);
     });
 
+    QString scaleFilter = "scale='if(gte(iw,ih),min(1920,iw),min(1080,iw))':'if(gte(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease:force_divisible_by=2";
+
     QStringList args;
     args << "-y"
          << "-i" << inputPath
@@ -406,7 +408,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-maxrate" << QString("%1k").arg(maxRateKbps)
          << "-bufsize" << QString("%1k").arg(bufSizeKbps)
          << "-pix_fmt" << "yuv420p"
-         << "-vf" << "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
+         << "-vf" << scaleFilter
          << "-c:a" << "aac"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps)
          << "-progress" << "pipe:1"
