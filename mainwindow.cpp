@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <QDebug>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QUrl>
 
 static QString formatDuration(qint64 sec) {
     if (sec < 0) sec = 0;
@@ -471,6 +475,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     setWindowTitle("PC카톡용 동영상 인코더");
     resize(500, 250);
+    setAcceptDrops(true);
 
     detectSupportedEncoders();
 
