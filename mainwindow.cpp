@@ -297,7 +297,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             "용량 초과 경고",
             QString("영상이 너무 길어 최소 화질로 인코딩해도 예상 용량(약 %1 MB)이 카카오톡 제한(300 MB)을 초과할 수 있습니다.\n계속 진행하시겠습니까?")
                 .arg(estTotalMB, 0, 'f', 1),
-            QMessageBox::Yes | QMessageBox::No;
+            QMessageBox::Yes | QMessageBox::No
             );
         if (reply != QMessageBox::Yes) {
             return;
