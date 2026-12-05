@@ -56,7 +56,7 @@ void MainWindow::setEncodingUiState(bool isEncoding) {
     radio_av1->setEnabled(!isEncoding);
     accelCombo->setEnabled(!isEncoding);
     refreshAccelBtn->setEnabled(!isEncoding && !m_isDetecting);
-    startButton->setEnabled(!isEncoding && !m_isDetecting);
+    startButton->setEnabled(!isEncoding && !m_isDetecting && accelCombo->count() > 0);
     cancelButton->setEnabled(isEncoding);
 }
 
@@ -139,8 +139,7 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
         if (!cached.isEmpty()) {
             m_supportedEncoders = QSet<QString>(cached.begin(), cached.end());
             updateAccelCombo();
-            statusLabel->setText("대기 중");
-            startButton->setEnabled(true);
+            statusLabel->setText(accelCombo->count() > 0 ? "대기 중" : "사용 가능한 인코더 없음");
             qDebug() << "캐시된 하드웨어 가속 정보를 불러왔습니다:" << cached;
             return;
         }
@@ -185,8 +184,7 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
             accelCombo->setEnabled(true);
             refreshAccelBtn->setEnabled(true);
             updateAccelCombo();
-            startButton->setEnabled(!detected.isEmpty());
-            statusLabel->setText(detected.isEmpty() ? "사용 가능한 인코더 없음" : "대기 중");
+            statusLabel->setText(accelCombo->count() > 0 ? "대기 중" : "사용 가능한 인코더 없음");
         }, Qt::QueuedConnection);
     });
 
