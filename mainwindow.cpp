@@ -63,6 +63,26 @@ bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderNa
 }
 
 void MainWindow::detectSupportedEncoders() {
+    QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
+    QSettings settings(iniPath, QSettings::IniFormat);
+    QStringList cached = settings.value("Hardware/supportedEncoders").toStringList();
+
+    if (!cached.isEmpty()) {
+        m_supportedEncoders = QSet<QString>(cached.begin(), cached.end());
+        updateAccelCombo();
+        statusLabel->setText("대기 중");
+        startButton->setEnabled(true);
+        qDebug() << "캐시된 하드웨어 가속 정보를 불러왔습니다:" << cached;
+        return;
+    }
+
+    m_isDetecting = true;
+    accelCombo->clear();
+    accelCombo->addItem("하드웨어 가속 확인 중...");
+    accelCombo->setEnabled(false);
+    startButton->setEnabled(false);
+    statusLabel->setText("시스템 하드웨어 가속 장치를 확인하고 있습니다...");
+
     QString ffmpegName =
 #ifdef Q_OS_WIN
         "ffmpeg.exe";
@@ -71,18 +91,37 @@ void MainWindow::detectSupportedEncoders() {
 #endif
     QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
 
-    QStringList candidates = {
-        "libx265", "hevc_nvenc", "hevc_qsv", "hevc_amf",
-        "libsvtav1", "av1_nvenc", "av1_qsv", "av1_amf"
-    };
+    auto *worker = QThread::create([this, ffmpegPath, iniPath]() {
+        QStringList candidates = {
+            "libx265", "hevc_nvenc", "hevc_qsv", "hevc_amf",
+            "libsvtav1", "av1_nvenc", "av1_qsv", "av1_amf"
+        };
 
-    m_supportedEncoders.clear();
-    for (const QString &enc : candidates) {
-        if (testEncoder(ffmpegPath, enc)) {
-            m_supportedEncoders.insert(enc);
-            qDebug() << "[하드웨어 가속 감지 성공]:" << enc;
+        QSet<QString> detected;
+        for (const QString &enc : candidates) {
+            if (testEncoder(ffmpegPath, enc)) {
+                detected.insert(enc);
+                qDebug() << "[하드웨어 가속 감지 성공]:" << enc;
+            }
         }
-    }
+
+        QMetaObject::invokeMethod(this, [this, detected, iniPath]() {
+            m_supportedEncoders = detected;
+            m_isDetecting = false;
+
+            QSettings settings(iniPath, QSettings::IniFormat);
+            settings.setValue("Hardware/supportedEncoders", QStringList(detected.begin(), detected.end()));
+            settings.sync();
+
+            accelCombo->setEnabled(true);
+            updateAccelCombo();
+            startButton->setEnabled(true);
+            statusLabel->setText("대기 중");
+        }, Qt::QueuedConnection);
+    });
+
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
 }
 
 void MainWindow::updateAccelCombo() {
@@ -343,7 +382,6 @@ MainWindow::MainWindow(QWidget *parent)
     resize(460, 250);
 
     detectSupportedEncoders();
-    updateAccelCombo();
 
     connect(group, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
         if (checked) {

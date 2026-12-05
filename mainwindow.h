@@ -21,6 +21,8 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSet>
+#include <QSettings>
+#include <QThread>
 
 class MainWindow : public QMainWindow
 {
@@ -64,5 +66,6 @@ private:
     QString m_lastErrorLog;
 
     QSet<QString> m_supportedEncoders;
+    bool m_isDetecting = false;
 };
 #endif // MAINWINDOW_H
