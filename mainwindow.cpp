@@ -1,6 +1,8 @@
 #include "mainwindow.h"
 
 #include <algorithm>
+
+#include <QApplication>
 #include <QDebug>
 #include <QDragEnterEvent>
 #include <QDropEvent>
@@ -66,9 +68,11 @@ void MainWindow::setEncodingUiState(bool isEncoding) {
 }
 
 double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &inputPath) {
+    QApplication::setOverrideCursor(Qt::WaitCursor);
     QProcess probeProcess;
     probeProcess.start(ffmpegPath, QStringList() << "-nostdin" << "-i" << inputPath);
-    probeProcess.waitForFinished(3000);
+    probeProcess.waitForFinished(5000);
+    QApplication::restoreOverrideCursor();
 
     QString output = QString::fromUtf8(probeProcess.readAllStandardError());
     static QRegularExpression rx(R"(Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?))");
