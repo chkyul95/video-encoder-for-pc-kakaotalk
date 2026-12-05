@@ -246,7 +246,9 @@ void MainWindow::updateAccelCombo() {
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process || m_isDetecting) return;
 
-    if (inputPath.isEmpty() || !QFileInfo::exists(inputPath)) {
+    QString trimmedInputPath = inputPath.trimmed();
+    QFileInfo inputFi(trimmedInputPath);
+    if (trimmedInputPath.isEmpty() || !inputFi.exists() || !inputFi.isFile()) {
         QMessageBox::warning(this, "경고", "입력 영상 파일이 올바르지 않습니다.");
         return;
     }
@@ -661,4 +663,3 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 
     event->accept();
 }
-
