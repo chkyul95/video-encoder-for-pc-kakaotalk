@@ -211,8 +211,12 @@ void MainWindow::updateAccelCombo() {
             accelCombo->addItem("GPU: AMD (AMF)", "av1_amf");
     }
 
-    if (accelCombo->count() > 1) {
-        accelCombo->setCurrentIndex(1);
+    for (int i = 0; i < accelCombo->count(); ++i) {
+        QString codec = accelCombo->itemData(i).toString();
+        if (codec != "libx265" && codec != "libsvtav1") {
+            accelCombo->setCurrentIndex(i);
+            break;
+        }
     }
 }
 
