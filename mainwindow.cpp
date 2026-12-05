@@ -594,7 +594,7 @@ MainWindow::MainWindow(QWidget *parent)
     });
 
     connect(outputBrowseBtn, &QPushButton::clicked, this, [this]() {
-        QString startPath = outputEdit->text().isEmpty() ? QDir::homePath() : outputEdit->text();
+        QString startPath = outputEdit->text().trimmed();
         if (startPath.isEmpty()) {
             startPath = inputEdit->text().isEmpty()
                             ? QDir::homePath()
