@@ -339,9 +339,11 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         if (error == QProcess::FailedToStart && m_process) {
             m_process->deleteLater();
             m_process = nullptr;
+            m_currentOutputPath.clear();
             setEncodingUiState(false);
             progressBar->setValue(0);
             statusLabel->setText("FFmpeg 실행 실패");
+            QMessageBox::critical(this, "오류", "FFmpeg 프로세스를 시작할 수 없습니다.");
         }
     });
 
