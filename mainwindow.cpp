@@ -36,6 +36,19 @@ QString MainWindow::findFfmpegPath() const {
     return QStandardPaths::findExecutable("ffmpeg");
 }
 
+void MainWindow::setEncodingUiState(bool isEncoding) {
+    inputEdit->setEnabled(!isEncoding);
+    inputBrowseBtn->setEnabled(!isEncoding);
+    outputEdit->setEnabled(!isEncoding);
+    outputBrowseBtn->setEnabled(!isEncoding);
+    radio_hevc->setEnabled(!isEncoding);
+    radio_av1->setEnabled(!isEncoding);
+    accelCombo->setEnabled(!isEncoding);
+    refreshAccelBtn->setEnabled(!isEncoding && !m_isDetecting);
+    startButton->setEnabled(!isEncoding && !m_isDetecting);
+    cancelButton->setEnabled(isEncoding);
+}
+
 double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &inputPath) {
     QProcess probeProcess;
     probeProcess.start(ffmpegPath, QStringList() << "-i" << inputPath);
@@ -256,9 +269,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     progressBar->setValue(0);
     statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps)").arg(videoBitrateKbps));
 
-    startButton->setEnabled(false);
-    cancelButton->setEnabled(true);
-    refreshAccelBtn->setEnabled(false);
+    setEncodingUiState(true);
 
     m_process = new QProcess(this);
 
@@ -267,8 +278,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         if (error == QProcess::FailedToStart && m_process) {
             m_process->deleteLater();
             m_process = nullptr;
-            startButton->setEnabled(true);
-            cancelButton->setEnabled(false);
+            setEncodingUiState(false);
             progressBar->setValue(0);
             statusLabel->setText("FFmpeg 실행 실패");
         }
@@ -346,9 +356,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
         m_process->deleteLater();
         m_process = nullptr;
-        startButton->setEnabled(true);
-        cancelButton->setEnabled(false);
-        refreshAccelBtn->setEnabled(true);
+        setEncodingUiState(false);
     });
 
     QStringList args;
