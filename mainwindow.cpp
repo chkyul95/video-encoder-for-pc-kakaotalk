@@ -382,21 +382,21 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         }
     });
 
-    connect(m_process, &QProcess::finished, this, [this, outputPath](int exitCode, QProcess::ExitStatus exitStatus) {
+    connect(m_process, &QProcess::finished, this, [this, trimmedOutputPath](int exitCode, QProcess::ExitStatus exitStatus) {
         if (m_isCancelled) {
             progressBar->setValue(0);
             statusLabel->setText("인코딩 취소됨");
             qDebug() << "인코딩이 사용자에 의해 중단되었습니다.";
             QMessageBox::warning(this, "취소됨", "인코딩이 중단되었습니다.");
 
-            if (QFile::exists(outputPath)) {
-                QFile::remove(outputPath);
+            if (QFile::exists(trimmedOutputPath)) {
+                QFile::remove(trimmedOutputPath);
             }
         } else if (exitStatus == QProcess::NormalExit && exitCode == 0) {
             progressBar->setValue(100);
             qint64 totalSec = m_timer.elapsed() / 1000;
 
-            QFileInfo outFi(outputPath);
+            QFileInfo outFi(trimmedOutputPath);
             double sizeInMiB = outFi.size() / (1024.0 * 1024.0);
 
             statusLabel->setText(QString("완료! (%1 MiB, 소요 시간: %2)").arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
@@ -438,7 +438,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-c:a" << "aac"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps);
 
-    if (outputPath.endsWith(".mp4", Qt::CaseInsensitive)) {
+    if (trimmedOutputPath.endsWith(".mp4", Qt::CaseInsensitive)) {
         if (videoCodec.contains("hevc") || videoCodec == "libx265") {
             args << "-tag:v" << "hvc1";
         }
@@ -446,7 +446,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     }
 
     args << "-progress" << "pipe:1"
-         << outputPath;
+         << trimmedOutputPath;
 
     m_timer.start();
     m_process->start(ffmpegPath, args);
