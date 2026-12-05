@@ -36,6 +36,27 @@ double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &in
     return 0.0;
 }
 
+QString MainWindow::getVideoCodecName() {
+    int codecType = group->checkedId();
+    int accelType = accelCombo->currentIndex();
+
+    if (codecType == 0) {
+        switch (accelType) {
+        case 1: return "hevc_nvenc";
+        case 2: return "hevc_qsv";
+        case 3: return "hevc_amf";
+        default: return "libx265";
+        }
+    } else {
+        switch (accelType) {
+        case 1: return "av1_nvenc";
+        case 2: return "av1_qsv";
+        case 3: return "av1_amf";
+        default: return "libsvtav1";
+        }
+    }
+}
+
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process) return;
 
@@ -81,6 +102,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     qDebug() << "영상 길이:" << durationSec << "초 | 계산된 비디오 비트레이트:" << videoBitrateKbps << "kbps";
 
     m_isCancelled = false;
+    m_lastErrorLog.clear();
     progressBar->setValue(0);
     statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps").arg(videoBitrateKbps));
 
@@ -129,6 +151,10 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
     connect(m_process, &QProcess::readyReadStandardError, this, [this]() {
         QString errOutput = QString::fromUtf8(m_process->readAllStandardError());
+        m_lastErrorLog += errOutput;
+        if (m_lastErrorLog.length() > 2000) {
+            m_lastErrorLog = m_lastErrorLog.right(2000);
+        }
     });
 
     connect(m_process, &QProcess::finished, this, [this, outputPath](int exitCode, QProcess::ExitStatus exitStatus) {
@@ -150,13 +176,23 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
             statusLabel->setText(QString("완료! (%1 MiB, 소요 시간: %1)").arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
             qDebug() << "인코딩 성공!";
-            QMessageBox::information(this, "완료", QString("인코딩이 완료되었습니다.\n용량: %1 MiB").arg(sizeInMiB, 0, 'f', 1));
+            QMessageBox::information(this, "완료", QString("인코딩이 완료되었습니다.\n용량: %1 MiB\n소요 시간: %2")
+                                                       .arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
         } else {
             progressBar->setValue(0);
             statusLabel->setText("인코딩 실패");
             qDebug() << "인코딩 실패 또는 강제 종료";
-            QMessageBox::critical(this, "오류", "인코딩 중 오류가 발생했습니다.");
+
+            QString errorMsg = "인코딩 중 오류가 발생했습니다.";
+            if (accelCombo->currentIndex() != 0) {
+                errorMsg += QString("\n\n팁: 현재 그래픽카드가 [%1] 가속을 지원하지 않거나 드라이버가 구버전일 수 있습니다. 'CPU (소프트웨어)'로 변경 후 다시 시도해 보세요.")
+                                .arg(accelCombo->currentText());
+            }
+
+            QMessageBox::critical(this, "오류", errorMsg);
+            qDebug() << "FFmpeg 에러 상세:" << m_lastErrorLog;
         }
+
         m_process->deleteLater();
         m_process = nullptr;
         startButton->setEnabled(true);
@@ -170,6 +206,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-i" << inputPath
          << "-c:v" << videoCodec
          << "-b:v" << QString("%1k").arg(videoBitrateKbps)
+         << "pix_fmt" << "yuv420p"
          << "-vf" << "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
          << "-c:a" << "aac"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps)
@@ -210,8 +247,17 @@ MainWindow::MainWindow(QWidget *parent)
     group->addButton(radio_hevc, 0);
     group->addButton(radio_av1, 1);
 
+    accelCombo = new QComboBox(central);
+    accelCombo->addItem("CPU (소프트웨어)");
+    accelCombo->addItem("GPU: NVIDIA (NVENC)");
+    accelCombo->addItem("GPU: Intel (QuickSync)");
+    accelCombo->addItem("GPU: AMD (AMF)");
+
     codecLayout->addWidget(radio_hevc);
     codecLayout->addWidget(radio_av1);
+    codecLayout->addSpacing(15);
+    codecLayout->addWidget(new QLabel("가속 장치:", central));
+    codecLayout->addWidget(accelCombo);
     codecLayout->addStretch();
 
     progressBar = new QProgressBar(central);

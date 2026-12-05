@@ -8,6 +8,7 @@
 
 #include <QButtonGroup>
 #include <QCloseEvent>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QElapsedTimer>
@@ -35,6 +36,7 @@ private slots:
 
 private:
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
+    QString getVideoCodecName();
 
     QLineEdit* inputEdit;
     QPushButton* inputBrowseBtn;
@@ -45,6 +47,7 @@ private:
     QRadioButton* radio_hevc;
     QRadioButton* radio_av1;
     QButtonGroup* group;
+    QComboBox* accelCombo;
 
     QPushButton* startButton;
     QPushButton* cancelButton;
@@ -54,7 +57,7 @@ private:
     QProcess* m_process = nullptr;
     qint64 m_totalDurationUs = 0;
     bool m_isCancelled = false;
-
     QElapsedTimer m_timer;
+    QString m_lastErrorLog;
 };
 #endif // MAINWINDOW_H
