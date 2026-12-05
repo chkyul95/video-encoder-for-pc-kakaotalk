@@ -63,7 +63,7 @@ void MainWindow::setEncodingUiState(bool isEncoding) {
 
 double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &inputPath) {
     QProcess probeProcess;
-    probeProcess.start(ffmpegPath, QStringList() << "-i" << inputPath);
+    probeProcess.start(ffmpegPath, QStringList() << "-nostdin" << "-i" << inputPath);
     probeProcess.waitForFinished(3000);
 
     QString output = QString::fromUtf8(probeProcess.readAllStandardError());
@@ -81,7 +81,8 @@ double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &in
 bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderName) {
     QProcess process;
     QStringList args;
-    args << "-f" << "lavfi"
+    args << "-nostdin"
+         << "-f" << "lavfi"
          << "-i" << "color=c=black:s=256x256"
          << "-frames:v" << "1"
          << "-pix_fmt" << "yuv420p"
