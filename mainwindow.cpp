@@ -557,6 +557,7 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 
     if (m_process && m_process->state() != QProcess::NotRunning) {
         m_isCancelled = true;
+        m_process->disconnect();
         m_process->kill();
         m_process->waitForFinished(1000);
     }
