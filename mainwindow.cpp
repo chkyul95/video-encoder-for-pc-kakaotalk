@@ -170,6 +170,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-i" << inputPath
          << "-c:v" << videoCodec
          << "-b:v" << QString("%1k").arg(videoBitrateKbps)
+         << "-vf" << "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
          << "-c:a" << "aac"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps)
          << "-progress" << "pipe:1"
