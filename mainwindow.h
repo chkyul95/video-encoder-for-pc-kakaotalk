@@ -34,6 +34,8 @@ private slots:
     void startEncoding(const QString &inputPath, const QString &outputPath);
 
 private:
+    double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
+
     QLineEdit* inputEdit;
     QPushButton* inputBrowseBtn;
 

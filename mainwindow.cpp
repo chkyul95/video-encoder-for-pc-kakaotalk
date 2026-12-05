@@ -19,6 +19,23 @@ static QString formatDuration(qint64 sec) {
     return QString("%1초").arg(s);
 }
 
+double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &inputPath) {
+    QProcess probeProcess;
+    probeProcess.start(ffmpegPath, QStringList() << "-i" << inputPath);
+    probeProcess.waitForFinished(3000);
+
+    QString output = QString::fromUtf8(probeProcess.readAllStandardError());
+    static QRegularExpression rx(R"(Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?))");
+    auto match = rx.match(output);
+    if (match.hasMatch()) {
+        int hours = match.captured(1).toInt();
+        int mins = match.captured(2).toInt();
+        double secs = match.captured(3).toDouble();
+        return hours * 3600.0 + mins * 60.0 + secs;
+    }
+    return 0.0;
+}
+
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
     if (m_process) return;
 
@@ -31,16 +48,6 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
-    m_isCancelled = false;
-    m_totalDurationUs = 0;
-    progressBar->setValue(0);
-    statusLabel->setText("인코딩 준비 중...");
-
-    startButton->setEnabled(false);
-    cancelButton->setEnabled(true);
-
-    m_process = new QProcess(this);
-
     QString ffmpegName =
 #ifdef Q_OS_WIN
         "ffmpeg.exe";
@@ -48,6 +55,39 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         "ffmpeg";
 #endif
     QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
+
+    double durationSec = getVideoDuration(ffmpegPath, inputPath);
+    if (durationSec <= 0.0) {
+        QMessageBox::warning(this, "오류", "영상 길이를 읽어올 수 없습니다. 올바른 비디오 파일인지 확인하세요.");
+        return;
+    }
+    m_totalDurationUs = static_cast<qint64>(durationSec * 1000000.0);
+
+    const double TARGET_SIZE_MB = 290.0;
+    const double TARGET_BITS = TARGET_SIZE_MB * 1024.0 * 1024.0 * 8.0;
+
+    int audioBitrateKbps = 128;
+    if (durationSec > 10800.0) {
+        audioBitrateKbps = 64;
+    }
+
+    double totalBitrateBps = TARGET_BITS / durationSec;
+    double videoBitrateBps = totalBitrateBps - (audioBitrateKbps * 1000.0);
+
+    int videoBitrateKbps = static_cast<int>(videoBitrateBps / 1000.0);
+
+    videoBitrateKbps = std::clamp(videoBitrateKbps, 150, 8000);
+
+    qDebug() << "영상 길이:" << durationSec << "초 | 계산된 비디오 비트레이트:" << videoBitrateKbps << "kbps";
+
+    m_isCancelled = false;
+    progressBar->setValue(0);
+    statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps").arg(videoBitrateKbps));
+
+    startButton->setEnabled(false);
+    cancelButton->setEnabled(true);
+
+    m_process = new QProcess(this);
 
     connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
         qDebug() << "프로세스 실행 에러: " << error;
@@ -89,17 +129,6 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
     connect(m_process, &QProcess::readyReadStandardError, this, [this]() {
         QString errOutput = QString::fromUtf8(m_process->readAllStandardError());
-
-        if (m_totalDurationUs == 0) {
-            static QRegularExpression rx(R"(Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?))");
-            auto match = rx.match(errOutput);
-            if (match.hasMatch()) {
-                int hours = match.captured(1).toInt();
-                int mins = match.captured(2).toInt();
-                double secs = match.captured(3).toDouble();
-                m_totalDurationUs = static_cast<qint64>((hours * 3600.0 + mins * 60.0 + secs) * 1000000.0);
-            }
-        }
     });
 
     connect(m_process, &QProcess::finished, this, [this, outputPath](int exitCode, QProcess::ExitStatus exitStatus) {
@@ -115,9 +144,13 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         } else if (exitStatus == QProcess::NormalExit && exitCode == 0) {
             progressBar->setValue(100);
             qint64 totalSec = m_timer.elapsed() / 1000;
-            statusLabel->setText(QString("완료! (소요 시간: %1)").arg(formatDuration(totalSec)));
+
+            QFileInfo outFi(outputPath);
+            double sizeInMiB = outFi.size() / (1024.0 * 1024.0);
+
+            statusLabel->setText(QString("완료! (%1 MiB, 소요 시간: %1)").arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
             qDebug() << "인코딩 성공!";
-            QMessageBox::information(this, "완료", "인코딩이 완료되었습니다.");
+            QMessageBox::information(this, "완료", QString("인코딩이 완료되었습니다.\n용량: %1 MiB").arg(sizeInMiB, 0, 'f', 1));
         } else {
             progressBar->setValue(0);
             statusLabel->setText("인코딩 실패");
@@ -136,7 +169,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     args << "-y"
          << "-i" << inputPath
          << "-c:v" << videoCodec
-         << "-b:v" << "2000k"
+         << "-b:v" << QString("%1k").arg(videoBitrateKbps)
+         << "-c:a" << "aac"
+         << "-b:a" << QString("%1k").arg(audioBitrateKbps)
          << "-progress" << "pipe:1"
          << outputPath;
 
