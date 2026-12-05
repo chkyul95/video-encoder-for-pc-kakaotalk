@@ -429,6 +429,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     QStringList args;
     args << "-y"
          << "-i" << inputPath
+         << "-map" << "0:v:0"
+         << "-map" << "0:a:0?"
          << "-c:v" << videoCodec
          << "-b:v" << QString("%1k").arg(videoBitrateKbps)
          << "-maxrate" << QString("%1k").arg(maxRateKbps)
@@ -436,6 +438,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-pix_fmt" << "yuv420p"
          << "-vf" << scaleFilter
          << "-c:a" << "aac"
+         << "-ac" << "2"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps);
 
     if (trimmedOutputPath.endsWith(".mp4", Qt::CaseInsensitive)) {
