@@ -410,8 +410,13 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
          << "-pix_fmt" << "yuv420p"
          << "-vf" << scaleFilter
          << "-c:a" << "aac"
-         << "-b:a" << QString("%1k").arg(audioBitrateKbps)
-         << "-progress" << "pipe:1"
+         << "-b:a" << QString("%1k").arg(audioBitrateKbps);
+
+    if (outputPath.endsWith(".mp4", Qt::CaseInsensitive)) {
+        args << "-movflags" << "+faststart";
+    }
+
+    args << "-progress" << "pipe:1"
          << outputPath;
 
     m_timer.start();
