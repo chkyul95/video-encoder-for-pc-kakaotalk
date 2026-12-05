@@ -263,6 +263,11 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
+    if (!QFileInfo(trimmedOutputPath).dir().exists()) {
+        QMessageBox::warning(this, "경고", "출력 파일을 저장할 폴더가 존재하지 않습니다.");
+        return;
+    }
+
     if (QFileInfo::exists(trimmedOutputPath)) {
         auto reply = QMessageBox::question(
             this,
