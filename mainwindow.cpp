@@ -10,6 +10,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QRegularExpression>
+#include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QUrl>
 
@@ -51,9 +52,11 @@ QString MainWindow::configFilePath() const {
 
 void MainWindow::setInputFile(const QString &filePath, bool overwriteOutput) {
     inputEdit->setText(filePath);
-    QFileInfo fi(filePath);
-    QString defaultOutputPath = fi.dir().filePath(fi.completeBaseName() + "_encoded.mp4");
-    outputEdit->setText(defaultOutputPath);
+    if (overwriteOutput || outputEdit->text().trimmed().isEmpty()) {
+        QFileInfo fi(filePath);
+        QString defaultOutputPath = fi.dir().filePath(fi.completeBaseName() + "_encoded.mp4");
+        outputEdit->setText(defaultOutputPath);
+    }
 }
 
 void MainWindow::setEncodingUiState(bool isEncoding) {
@@ -214,6 +217,8 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
 }
 
 void MainWindow::updateAccelCombo() {
+    QSignalBlocker blocker(accelCombo);
+
     accelCombo->clear();
 
     if (group->checkedId() == 0) {
@@ -253,7 +258,6 @@ void MainWindow::updateAccelCombo() {
             }
         }
     }
-    accelCombo->blockSignals(false);
 
     if (!m_isDetecting && !m_process) {
         startButton->setEnabled(accelCombo->count() > 0);
@@ -281,7 +285,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         outputEdit->setText(trimmedOutputPath);
     }
 
-    if (QFileInfo(inputPath).absoluteFilePath() == QFileInfo(trimmedOutputPath).absoluteFilePath()) {
+    if (QFileInfo(trimmedInputPath).absoluteFilePath() == QFileInfo(trimmedOutputPath).absoluteFilePath()) {
         QMessageBox::warning(this, "경고", "입력 파일과 출력 파일 경로가 같을 수 없습니다.");
         return;
     }
@@ -309,7 +313,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
-    double durationSec = getVideoDuration(ffmpegPath, inputPath);
+    double durationSec = getVideoDuration(ffmpegPath, trimmedInputPath);
     if (durationSec <= 0.0) {
         QMessageBox::warning(this, "오류", "영상 길이를 읽어올 수 없습니다. 올바른 비디오 파일인지 확인하세요.");
         return;
@@ -386,9 +390,9 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
                 bool ok = false;
                 qint64 currentUs = line.mid(12).toLongLong(&ok);
                 if (ok && m_totalDurationUs > 0) {
-                    double ratio = static_cast<double>(currentUs) / m_totalDurationUs;
-                    int percent = static_cast<int>(ratio * 100.0);
-                    progressBar->setValue(qBound(0, percent, 100));
+                    double ratio = qBound(0.0, static_cast<double>(currentUs) / m_totalDurationUs, 1.0);
+                    int percent = qBound(0, static_cast<int>(ratio * 100.0), 100);
+                    progressBar->setValue(percent);
                     setWindowTitle(QString("[%1%] %2").arg(percent).arg(BASE_WINDOW_TITLE));
 
                     qint64 elapsedMs = m_timer.elapsed();
