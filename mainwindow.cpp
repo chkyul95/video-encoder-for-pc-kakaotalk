@@ -617,11 +617,27 @@ void MainWindow::closeEvent(QCloseEvent *event) {
     }
 
     if (m_process && m_process->state() != QProcess::NotRunning) {
+        auto reply = QMessageBox::question(
+            this,
+            "종료 확인",
+            "인코딩이 진행 중입니다. 작업을 중단하고 종료하시겠습니까?",
+            QMessageBox::Yes | QMessageBox::No
+            );
+        if (reply != QMessageBox::Yes) {
+            event->ignore();
+            return;
+        }
+
         m_isCancelled = true;
         m_process->disconnect();
         m_process->kill();
         m_process->waitForFinished(1000);
+
+        if (!m_currentOutputPath.isEmpty() && QFile::exists(m_currentOutputPath)) {
+            QFile::remove(m_currentOutputPath);
+        }
     }
+
     event->accept();
 }
 
