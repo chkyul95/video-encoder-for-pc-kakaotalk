@@ -290,6 +290,20 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     int videoBitrateKbps = static_cast<int>(videoBitrateBps / 1000.0);
     videoBitrateKbps = std::clamp(videoBitrateKbps, 150, 8000);
 
+    double estTotalMB = ((videoBitrateKbps + audioBitrateKbps) * 1000.0 * durationSec) / (8.0 * 1024.0 * 1024.0);
+    if (estTotalMB > 295.0) {
+        auto reply = QMessageBox::warning(
+            this,
+            "용량 초과 경고",
+            QString("영상이 너무 길어 최소 화질로 인코딩해도 예상 용량(약 %1 MB)이 카카오톡 제한(300 MB)을 초과할 수 있습니다.\n계속 진행하시겠습니까?")
+                .arg(estTotalMB, 0, 'f', 1),
+            QMessageBox::Yes | QMessageBox::No;
+            );
+        if (reply != QMessageBox::Yes) {
+            return;
+        }
+    }
+
     int maxRateKbps = static_cast<int>(videoBitrateKbps * 1.15);
     int bufSizeKbps = videoBitrateKbps * 2;
 
