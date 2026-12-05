@@ -245,12 +245,19 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         QMessageBox::warning(this, "경고", "입력 영상 파일이 올바르지 않습니다.");
         return;
     }
-    if (outputPath.isEmpty()) {
+
+    QString trimmedOutputPath = outputPath.trimmed();
+    if (trimmedOutputPath.isEmpty()) {
         QMessageBox::warning(this, "경고", "출력 파일 경로를 지정해 주세요.");
         return;
     }
 
-    if (QFileInfo(inputPath).absoluteFilePath() == QFileInfo(outputPath).absoluteFilePath()) {
+    if (QFileInfo(trimmedOutputPath).suffix().isEmpty()) {
+        trimmedOutputPath += ".mp4";
+        outputEdit->setText(trimmedOutputPath);
+    }
+
+    if (QFileInfo(inputPath).absoluteFilePath() == QFileInfo(trimmedOutputPath).absoluteFilePath()) {
         QMessageBox::warning(this, "경고", "입력 파일과 출력 파일 경로가 같을 수 없습니다.");
         return;
     }
