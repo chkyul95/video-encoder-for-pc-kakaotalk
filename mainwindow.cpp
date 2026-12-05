@@ -524,6 +524,15 @@ MainWindow::MainWindow(QWidget *parent)
     resize(500, 250);
     setAcceptDrops(true);
 
+    QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
+    QSettings settings(iniPath, QSettings::IniFormat);
+    int savedCodecId = settings.value("Codec/lastCodec", 0).toInt();
+    if (savedCodecId == 1) {
+        radio_av1->setChecked(true);
+    } else {
+        radio_hevc->setChecked(true);
+    }
+
     detectSupportedEncoders();
 
     connect(refreshAccelBtn, &QPushButton::clicked, this, [this]() {
@@ -532,7 +541,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(group, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
         if (checked) {
-            updateAccelCombo();
+            QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
+            QSettings settings(iniPath, QSettings::IniFormat);
+            settings.setValue("Codec/lastCodec", id);
+            if (!m_isDetecting) {
+                updateAccelCombo();
+            }
         }
     });
 
