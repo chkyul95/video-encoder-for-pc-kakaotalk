@@ -40,8 +40,8 @@ private slots:
 
 private:
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
-    void detectSupportedEncoders();
-    bool testEncoder(const QString &ffmpegPath, const QString &encoderName);
+    void detectSupportedEncoders(bool forceRefresh = false);
+    static bool testEncoder(const QString &ffmpegPath, const QString &encoderName);
 
     QLineEdit* inputEdit;
     QPushButton* inputBrowseBtn;
@@ -53,6 +53,7 @@ private:
     QRadioButton* radio_av1;
     QButtonGroup* group;
     QComboBox* accelCombo;
+    QPushButton* refreshAccelBtn;
 
     QPushButton* startButton;
     QPushButton* cancelButton;

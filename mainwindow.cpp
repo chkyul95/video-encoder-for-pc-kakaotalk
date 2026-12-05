@@ -62,24 +62,29 @@ bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderNa
     return success;
 }
 
-void MainWindow::detectSupportedEncoders() {
+void MainWindow::detectSupportedEncoders(bool forceRefresh) {
+    if (m_isDetecting) return;
+
     QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
     QSettings settings(iniPath, QSettings::IniFormat);
-    QStringList cached = settings.value("Hardware/supportedEncoders").toStringList();
 
-    if (!cached.isEmpty()) {
-        m_supportedEncoders = QSet<QString>(cached.begin(), cached.end());
-        updateAccelCombo();
-        statusLabel->setText("대기 중");
-        startButton->setEnabled(true);
-        qDebug() << "캐시된 하드웨어 가속 정보를 불러왔습니다:" << cached;
-        return;
+    if (!forceRefresh) {
+        QStringList cached = settings.value("Hardware/supportedEncoders").toStringList();
+        if (!cached.isEmpty()) {
+            m_supportedEncoders = QSet<QString>(cached.begin(), cached.end());
+            updateAccelCombo();
+            statusLabel->setText("대기 중");
+            startButton->setEnabled(true);
+            qDebug() << "캐시된 하드웨어 가속 정보를 불러왔습니다:" << cached;
+            return;
+        }
     }
 
     m_isDetecting = true;
     accelCombo->clear();
     accelCombo->addItem("하드웨어 가속 확인 중...");
     accelCombo->setEnabled(false);
+    refreshAccelBtn->setEnabled(false);
     startButton->setEnabled(false);
     statusLabel->setText("시스템 하드웨어 가속 장치를 확인하고 있습니다...");
 
@@ -114,6 +119,7 @@ void MainWindow::detectSupportedEncoders() {
             settings.sync();
 
             accelCombo->setEnabled(true);
+            refreshAccelBtn->setEnabled(true);
             updateAccelCombo();
             startButton->setEnabled(true);
             statusLabel->setText("대기 중");
@@ -207,6 +213,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
     startButton->setEnabled(false);
     cancelButton->setEnabled(true);
+    refreshAccelBtn->setEnabled(false);
 
     m_process = new QProcess(this);
 
@@ -296,6 +303,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         m_process = nullptr;
         startButton->setEnabled(true);
         cancelButton->setEnabled(false);
+        refreshAccelBtn->setEnabled(true);
     });
 
     QStringList args;
@@ -346,11 +354,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     accelCombo = new QComboBox(central);
 
+    refreshAccelBtn = new QPushButton("새로고침", central);
+    refreshAccelBtn->setToolTip("그래픽카드 가속 지원 여부를 다시 검사합니다.");
+
     codecLayout->addWidget(radio_hevc);
     codecLayout->addWidget(radio_av1);
     codecLayout->addSpacing(15);
     codecLayout->addWidget(new QLabel("가속 장치:", central));
     codecLayout->addWidget(accelCombo);
+    codecLayout->addWidget(refreshAccelBtn);
     codecLayout->addStretch();
 
     progressBar = new QProgressBar(central);
@@ -379,9 +391,13 @@ MainWindow::MainWindow(QWidget *parent)
     setCentralWidget(central);
 
     setWindowTitle("PC카톡용 동영상 인코더");
-    resize(460, 250);
+    resize(500, 250);
 
     detectSupportedEncoders();
+
+    connect(refreshAccelBtn, &QPushButton::clicked, this, [this]() {
+        detectSupportedEncoders(true);
+    });
 
     connect(group, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
         if (checked) {
