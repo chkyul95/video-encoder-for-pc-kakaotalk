@@ -599,6 +599,13 @@ MainWindow::MainWindow(QWidget *parent)
         }
     });
 
+    connect(inputEdit, &QLineEdit::editingFinished, this, [this]() {
+        QString path = inputEdit->text().trimmed();
+        if (!path.isEmpty() && QFileInfo(path).isFile()) {
+            setInputFile(path, false);
+        }
+    });
+
     connect(inputBrowseBtn, &QPushButton::clicked, this, [this]() {
         QString startDir = inputEdit->text().isEmpty() ? QDir::homePath() : inputEdit->text();
 
