@@ -43,7 +43,7 @@ QString MainWindow::findFfmpegPath() const {
 void MainWindow::setInputFile(const QString &filePath) {
     inputEdit->setText(filePath);
     QFileInfo fi(filePath);
-    QString defaultOutputPath = fi.dir().filePath(fi.baseName() + "_encoded.mp4");
+    QString defaultOutputPath = fi.dir().filePath(fi.completeBaseName() + "_encoded.mp4");
     outputEdit->setText(defaultOutputPath);
 }
 
@@ -228,6 +228,10 @@ void MainWindow::updateAccelCombo() {
             accelCombo->setCurrentIndex(i);
             break;
         }
+    }
+
+    if (!m_isDetecting && !m_process) {
+        startButton->setEnabled(accelCombo->count() > 0);
     }
 }
 
