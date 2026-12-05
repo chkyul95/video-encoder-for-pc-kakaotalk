@@ -33,6 +33,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
 private slots:
     void startEncoding(const QString &inputPath, const QString &outputPath);
@@ -40,6 +42,7 @@ private slots:
 
 private:
     QString findFfmpegPath() const;
+    void setInputFile(const QString &filePath);
     void setEncodingUiState(bool isEncoding);
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
     void detectSupportedEncoders(bool forceRefresh = false);

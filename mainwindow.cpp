@@ -36,6 +36,13 @@ QString MainWindow::findFfmpegPath() const {
     return QStandardPaths::findExecutable("ffmpeg");
 }
 
+void MainWindow::setInputFile(const QString &filePath) {
+    inputEdit->setText(filePath);
+    QFileInfo fi(filePath);
+    QString defaultOutputPath = fi.dir().filePath(fi.baseName() + "_encoded.mp4");
+    outputEdit->setText(defaultOutputPath);
+}
+
 void MainWindow::setEncodingUiState(bool isEncoding) {
     inputEdit->setEnabled(!isEncoding);
     inputBrowseBtn->setEnabled(!isEncoding);
@@ -488,11 +495,7 @@ MainWindow::MainWindow(QWidget *parent)
         );
 
         if (!selectedFile.isEmpty()) {
-            inputEdit->setText(selectedFile);
-
-            QFileInfo fi(selectedFile);
-            QString defaultOutputPath = fi.dir().filePath(fi.baseName() + "_encoded.mp4");
-            outputEdit->setText(defaultOutputPath);
+            setInputFile(selectedFile);
         }
     });
 
@@ -521,6 +524,24 @@ MainWindow::MainWindow(QWidget *parent)
             m_process->kill();
         }
     });
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *event) {
+    if (!m_process && event->mimeData()->hasUrls()) {
+        event->acceptProposedAction();
+    }
+}
+
+void MainWindow::dropEvent(QDropEvent *event) {
+    if (m_process) return;
+
+    const QList<QUrl> urls = event->mimeData()->urls();
+    if (!urls.isEmpty()) {
+        QString filePath = urls.first().toLocalFile();
+        if (QFileInfo(filePath).isFile()) {
+            setInputFile(filePath);
+        }
+    }
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
