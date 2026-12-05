@@ -13,6 +13,8 @@
 #include <QStandardPaths>
 #include <QUrl>
 
+static const QString BASE_WINDOW_TITLE = "PC카톡용 동영상 인코더";
+
 static QString formatDuration(qint64 sec) {
     if (sec < 0) sec = 0;
     qint64 h = sec / 3600;
@@ -357,6 +359,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     m_currentOutputPath = trimmedOutputPath;
     progressBar->setValue(0);
     statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps)").arg(videoBitrateKbps));
+    setWindowTitle(QString("[0%] %1").arg(BASE_WINDOW_TITLE));
 
     setEncodingUiState(true);
 
@@ -371,6 +374,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             setEncodingUiState(false);
             progressBar->setValue(0);
             statusLabel->setText("FFmpeg 실행 실패");
+            setWindowTitle(BASE_WINDOW_TITLE);
             QMessageBox::critical(this, "오류", "FFmpeg 프로세스를 시작할 수 없습니다.");
         }
     });
@@ -385,6 +389,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
                     double ratio = static_cast<double>(currentUs) / m_totalDurationUs;
                     int percent = static_cast<int>(ratio * 100.0);
                     progressBar->setValue(qBound(0, percent, 100));
+                    setWindowTitle(QString("[%1%] %2").arg(percent).arg(BASE_WINDOW_TITLE));
 
                     qint64 elapsedMs = m_timer.elapsed();
                     if (elapsedMs > 1000 && ratio > 0.01) {
@@ -397,6 +402,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
                 }
             } else if (line == "progress=end") {
                 progressBar->setValue(100);
+                setWindowTitle(QString("[100%] %1").arg(BASE_WINDOW_TITLE));
                 statusLabel->setText("마무리 작업 중...");
             }
         }
@@ -411,6 +417,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     });
 
     connect(m_process, &QProcess::finished, this, [this, trimmedOutputPath](int exitCode, QProcess::ExitStatus exitStatus) {
+        setWindowTitle(BASE_WINDOW_TITLE);
+
         if (m_isCancelled) {
             progressBar->setValue(0);
             statusLabel->setText("인코딩 취소됨");
@@ -561,7 +569,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     setCentralWidget(central);
 
-    setWindowTitle("PC카톡용 동영상 인코더");
+    setWindowTitle(BASE_WINDOW_TITLE);
     resize(500, 250);
     setAcceptDrops(true);
 
