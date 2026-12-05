@@ -49,7 +49,7 @@ QString MainWindow::configFilePath() const {
     return QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
 }
 
-void MainWindow::setInputFile(const QString &filePath) {
+void MainWindow::setInputFile(const QString &filePath, bool overwriteOutput) {
     inputEdit->setText(filePath);
     QFileInfo fi(filePath);
     QString defaultOutputPath = fi.dir().filePath(fi.completeBaseName() + "_encoded.mp4");
