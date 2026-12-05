@@ -645,7 +645,7 @@ MainWindow::MainWindow(QWidget *parent)
             this,
             "출력 영상 지정 위치",
             startPath,
-            "MP4 파일 (*.mp4);;MKV 파일(*.mkv);;모든 파일 (*.*)"
+            "MP4 파일 (*.mp4);;MKV 파일 (*.mkv);;모든 파일 (*.*)"
         );
 
         if (!saveFile.isEmpty()) {
