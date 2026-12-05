@@ -20,6 +20,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QSet>
 
 class MainWindow : public QMainWindow
 {
@@ -33,10 +34,12 @@ protected:
 
 private slots:
     void startEncoding(const QString &inputPath, const QString &outputPath);
+    void updateAccelCombo();
 
 private:
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
-    QString getVideoCodecName();
+    void detectSupportedEncoders();
+    bool testEncoder(const QString &ffmpegPath, const QString &encoderName);
 
     QLineEdit* inputEdit;
     QPushButton* inputBrowseBtn;
@@ -59,5 +62,7 @@ private:
     bool m_isCancelled = false;
     QElapsedTimer m_timer;
     QString m_lastErrorLog;
+
+    QSet<QString> m_supportedEncoders;
 };
 #endif // MAINWINDOW_H

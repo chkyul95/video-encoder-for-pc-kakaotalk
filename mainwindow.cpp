@@ -36,24 +36,80 @@ double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &in
     return 0.0;
 }
 
-QString MainWindow::getVideoCodecName() {
-    int codecType = group->checkedId();
-    int accelType = accelCombo->currentIndex();
+bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderName) {
+    QProcess process;
+    QStringList args;
+    args << "-f" << "lavfi"
+         << "-i" << "color=c=black:s=256x256"
+         << "-frames:v" << "1"
+         << "-pix_fmt" << "yuv420p"
+         << "-c:v" << encoderName
+         << "-f" << "null"
+         << "-";
 
-    if (codecType == 0) {
-        switch (accelType) {
-        case 1: return "hevc_nvenc";
-        case 2: return "hevc_qsv";
-        case 3: return "hevc_amf";
-        default: return "libx265";
+    process.start(ffmpegPath, args);
+    if (!process.waitForFinished(3500)) {
+        process.kill();
+        process.waitForFinished(500);
+        qDebug() << "[인코더 시간 초과(Timeout)]" << encoderName;
+        return false;
+    }
+
+    bool success = (process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0);
+    if (!success) {
+        qDebug() << "[인코더 테스트 실패]" << encoderName << ":" << process.readAllStandardError();
+    }
+    return success;
+}
+
+void MainWindow::detectSupportedEncoders() {
+    QString ffmpegName =
+#ifdef Q_OS_WIN
+        "ffmpeg.exe";
+#else
+        "ffmpeg";
+#endif
+    QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
+
+    QStringList candidates = {
+        "libx265", "hevc_nvenc", "hevc_qsv", "hevc_amf",
+        "libsvtav1", "av1_nvenc", "av1_qsv", "av1_amf"
+    };
+
+    m_supportedEncoders.clear();
+    for (const QString &enc : candidates) {
+        if (testEncoder(ffmpegPath, enc)) {
+            m_supportedEncoders.insert(enc);
+            qDebug() << "[하드웨어 가속 감지 성공]:" << enc;
         }
-    } else {
-        switch (accelType) {
-        case 1: return "av1_nvenc";
-        case 2: return "av1_qsv";
-        case 3: return "av1_amf";
-        default: return "libsvtav1";
-        }
+    }
+}
+
+void MainWindow::updateAccelCombo() {
+    accelCombo->clear();
+
+    if (group->checkedId() == 0) {
+        if (m_supportedEncoders.contains("libx265"))
+            accelCombo->addItem("CPU (소프트웨어)", "libx265");
+        if (m_supportedEncoders.contains("hevc_nvenc"))
+            accelCombo->addItem("GPU: NVIDIA (NVENC)", "hevc_nvenc");
+        if (m_supportedEncoders.contains("hevc_qsv"))
+            accelCombo->addItem("GPU: Intel (QuickSync)", "hevc_qsv");
+        if (m_supportedEncoders.contains("hevc_amf"))
+            accelCombo->addItem("GPU: AMD (AMF)", "hevc_amf");
+    } else { // AV1
+        if (m_supportedEncoders.contains("libsvtav1"))
+            accelCombo->addItem("CPU (소프트웨어)", "libsvtav1");
+        if (m_supportedEncoders.contains("av1_nvenc"))
+            accelCombo->addItem("GPU: NVIDIA (NVENC)", "av1_nvenc");
+        if (m_supportedEncoders.contains("av1_qsv"))
+            accelCombo->addItem("GPU: Intel (QuickSync)", "av1_qsv");
+        if (m_supportedEncoders.contains("av1_amf"))
+            accelCombo->addItem("GPU: AMD (AMF)", "av1_amf");
+    }
+
+    if (accelCombo->count() > 1) {
+        accelCombo->setCurrentIndex(1);
     }
 }
 
@@ -94,17 +150,21 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
 
     double totalBitrateBps = TARGET_BITS / durationSec;
     double videoBitrateBps = totalBitrateBps - (audioBitrateKbps * 1000.0);
-
     int videoBitrateKbps = static_cast<int>(videoBitrateBps / 1000.0);
-
     videoBitrateKbps = std::clamp(videoBitrateKbps, 150, 8000);
 
     qDebug() << "영상 길이:" << durationSec << "초 | 계산된 비디오 비트레이트:" << videoBitrateKbps << "kbps";
 
+    QString videoCodec = accelCombo->currentData().toString();
+    if (videoCodec.isEmpty()) {
+        QMessageBox::critical(this, "오류", "사용 가능한 인코더가 선택되지 않았습니다.");
+        return;
+    }
+
     m_isCancelled = false;
     m_lastErrorLog.clear();
     progressBar->setValue(0);
-    statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps").arg(videoBitrateKbps));
+    statusLabel->setText(QString("인코딩 준비 중... (비디오: %1 kbps)").arg(videoBitrateKbps));
 
     startButton->setEnabled(false);
     cancelButton->setEnabled(true);
@@ -174,7 +234,7 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             QFileInfo outFi(outputPath);
             double sizeInMiB = outFi.size() / (1024.0 * 1024.0);
 
-            statusLabel->setText(QString("완료! (%1 MiB, 소요 시간: %1)").arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
+            statusLabel->setText(QString("완료! (%1 MiB, 소요 시간: %2)").arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
             qDebug() << "인코딩 성공!";
             QMessageBox::information(this, "완료", QString("인코딩이 완료되었습니다.\n용량: %1 MiB\n소요 시간: %2")
                                                        .arg(sizeInMiB, 0, 'f', 1).arg(formatDuration(totalSec)));
@@ -199,14 +259,12 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         cancelButton->setEnabled(false);
     });
 
-    QString videoCodec = (group->checkedId() == 0) ? "libx265" : "libsvtav1";
-
     QStringList args;
     args << "-y"
          << "-i" << inputPath
          << "-c:v" << videoCodec
          << "-b:v" << QString("%1k").arg(videoBitrateKbps)
-         << "pix_fmt" << "yuv420p"
+         << "-pix_fmt" << "yuv420p"
          << "-vf" << "scale='min(1920,iw)':'min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2"
          << "-c:a" << "aac"
          << "-b:a" << QString("%1k").arg(audioBitrateKbps)
@@ -248,10 +306,6 @@ MainWindow::MainWindow(QWidget *parent)
     group->addButton(radio_av1, 1);
 
     accelCombo = new QComboBox(central);
-    accelCombo->addItem("CPU (소프트웨어)");
-    accelCombo->addItem("GPU: NVIDIA (NVENC)");
-    accelCombo->addItem("GPU: Intel (QuickSync)");
-    accelCombo->addItem("GPU: AMD (AMF)");
 
     codecLayout->addWidget(radio_hevc);
     codecLayout->addWidget(radio_av1);
@@ -286,7 +340,16 @@ MainWindow::MainWindow(QWidget *parent)
     setCentralWidget(central);
 
     setWindowTitle("PC카톡용 동영상 인코더");
-    resize(420, 200);
+    resize(460, 250);
+
+    detectSupportedEncoders();
+    updateAccelCombo();
+
+    connect(group, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
+        if (checked) {
+            updateAccelCombo();
+        }
+    });
 
     connect(inputBrowseBtn, &QPushButton::clicked, this, [this]() {
         QString startDir = inputEdit->text().isEmpty() ? QDir::homePath() : inputEdit->text();
