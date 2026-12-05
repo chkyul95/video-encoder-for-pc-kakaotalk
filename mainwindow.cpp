@@ -236,7 +236,7 @@ void MainWindow::updateAccelCombo() {
 }
 
 void MainWindow::startEncoding(const QString &inputPath, const QString &outputPath) {
-    if (m_process) return;
+    if (m_process || m_isDetecting) return;
 
     if (inputPath.isEmpty() || !QFileInfo::exists(inputPath)) {
         QMessageBox::warning(this, "경고", "입력 영상 파일이 올바르지 않습니다.");
