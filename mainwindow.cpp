@@ -232,6 +232,23 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
         return;
     }
 
+    if (QFileInfo(inputPath).absoluteFilePath() == QFileInfo(outputPath).absoluteFilePath()) {
+        QMessageBox::warning(this, "경고", "입력 파일과 출력 파일 경로가 같을 수 없습니다.");
+        return;
+    }
+
+    if (QFileInfo::exists(outputPath)) {
+        auto reply = QMessageBox::question(
+            this,
+            "덮어쓰기 확인",
+            "출력 경로에 동일한 이름의 파일이 이미 존재합니다.\n덮어쓰시겠습니까?",
+            QMessageBox::Yes | QMessageBox::No
+            );
+        if (reply != QMessageBox::Yes) {
+            return;
+        }
+    }
+
     QString ffmpegName =
 #ifdef Q_OS_WIN
         "ffmpeg.exe";
