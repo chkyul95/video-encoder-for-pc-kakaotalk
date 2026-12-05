@@ -234,13 +234,24 @@ void MainWindow::updateAccelCombo() {
             accelCombo->addItem("GPU: AMD (AMF)", "av1_amf");
     }
 
-    for (int i = 0; i < accelCombo->count(); ++i) {
-        QString codec = accelCombo->itemData(i).toString();
-        if (codec != "libx265" && codec != "libsvtav1") {
-            accelCombo->setCurrentIndex(i);
-            break;
+    QSettings settings(configFilePath(), QSettings::IniFormat);
+    QString key = (group->checkedId() == 0) ? "Codec/lastHevcAccel" : "Codec/lastAv1Accel";
+    QString savedAccel = settings.value(key).toString();
+
+    int targetIndex = accelCombo->findData(savedAccel);
+    if (targetIndex >= 0) {
+        accelCombo->setCurrentIndex(targetIndex);
+    } else {
+        // 저장된 값이 없으면 GPU 가속 우선 선택
+        for (int i = 0; i < accelCombo->count(); ++i) {
+            QString codec = accelCombo->itemData(i).toString();
+            if (codec != "libx265" && codec != "libsvtav1") {
+                accelCombo->setCurrentIndex(i);
+                break;
+            }
         }
     }
+    accelCombo->blockSignals(false);
 
     if (!m_isDetecting && !m_process) {
         startButton->setEnabled(accelCombo->count() > 0);
@@ -575,6 +586,16 @@ MainWindow::MainWindow(QWidget *parent)
             if (!m_isDetecting) {
                 updateAccelCombo();
             }
+        }
+    });
+
+    connect(accelCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int index) {
+        if (index < 0 || m_isDetecting) return;
+        QString codecData = accelCombo->itemData(index).toString();
+        if (!codecData.isEmpty()) {
+            QSettings settings(configFilePath(), QSettings::IniFormat);
+            QString key = (group->checkedId() == 0) ? "Codec/lastHevcAccel" : "Codec/lastAv1Accel";
+            settings.setValue(key, codecData);
         }
     });
 
