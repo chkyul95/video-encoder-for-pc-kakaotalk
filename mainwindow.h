@@ -70,6 +70,7 @@ private:
     bool m_isCancelled = false;
     QElapsedTimer m_timer;
     QString m_lastErrorLog;
+    QString m_currentOutputPath;
 
     QSet<QString> m_supportedEncoders;
     QThread* m_detectThread = nullptr;

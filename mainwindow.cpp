@@ -147,6 +147,8 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
     }
 
     m_isDetecting = true;
+    radio_hevc->setEnabled(false);
+    radio_av1->setEnabled(false);
     accelCombo->clear();
     accelCombo->addItem("하드웨어 가속 확인 중...");
     accelCombo->setEnabled(false);
@@ -182,6 +184,8 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
                 settings.sync();
             }
 
+            radio_hevc->setEnabled(true);
+            radio_av1->setEnabled(true);
             accelCombo->setEnabled(true);
             refreshAccelBtn->setEnabled(true);
             updateAccelCombo();
