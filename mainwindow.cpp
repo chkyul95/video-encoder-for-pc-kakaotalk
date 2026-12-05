@@ -435,7 +435,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
     QString scaleFilter = "scale='if(gte(iw,ih),min(1920,iw),min(1080,iw))':'if(gte(iw,ih),min(1080,ih),min(1920,ih))':force_original_aspect_ratio=decrease:force_divisible_by=2";
 
     QStringList args;
-    args << "-y"
+    args << "-nostdin"
+         << "-y"
          << "-i" << inputPath
          << "-map" << "0:v:0"
          << "-map" << "0:a:0?"
