@@ -582,7 +582,7 @@ MainWindow::MainWindow(QWidget *parent)
         if (startPath.isEmpty()) {
             startPath = inputEdit->text().isEmpty()
                             ? QDir::homePath()
-                            : QFileInfo(inputEdit->text()).absolutePath();s
+                            : QFileInfo(inputEdit->text()).absolutePath();
         }
 
         QString saveFile = QFileDialog::getSaveFileName(
