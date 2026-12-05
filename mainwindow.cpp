@@ -376,7 +376,8 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
             qDebug() << "인코딩 실패 또는 강제 종료";
 
             QString errorMsg = "인코딩 중 오류가 발생했습니다.";
-            if (accelCombo->currentIndex() != 0) {
+            QString currentCodec = accelCombo->currentData().toString();
+            if (currentCodec != "libx265" && currentCodec != "libsvtav1") {
                 errorMsg += QString("\n\n팁: 현재 그래픽카드가 [%1] 가속을 지원하지 않거나 드라이버가 구버전일 수 있습니다. 'CPU (소프트웨어)'로 변경 후 다시 시도해 보세요.")
                                 .arg(accelCombo->currentText());
             }
