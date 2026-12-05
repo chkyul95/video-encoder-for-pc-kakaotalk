@@ -432,7 +432,15 @@ void MainWindow::startEncoding(const QString &inputPath, const QString &outputPa
                                 .arg(accelCombo->currentText());
             }
 
-            QMessageBox::critical(this, "오류", errorMsg);
+            QMessageBox msgBox(this);
+            msgBox.setIcon(QMessageBox::Critical);
+            msgBox.setWindowTitle("오류");
+            msgBox.setText(errorMsg);
+            if (!m_lastErrorLog.isEmpty()) {
+                msgBox.setDetailedText(m_lastErrorLog);
+            }
+            msgBox.exec();
+
             qDebug() << "FFmpeg 에러 상세:" << m_lastErrorLog;
         }
 
