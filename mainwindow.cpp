@@ -41,6 +41,10 @@ QString MainWindow::findFfmpegPath() const {
     return QStandardPaths::findExecutable("ffmpeg");
 }
 
+QString MainWindow::configFilePath() const {
+    return QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
+}
+
 void MainWindow::setInputFile(const QString &filePath) {
     inputEdit->setText(filePath);
     QFileInfo fi(filePath);
@@ -133,7 +137,7 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
         return;
     }
 
-    QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
+    QString iniPath = configFilePath();
     QSettings settings(iniPath, QSettings::IniFormat);
 
     if (!forceRefresh) {
@@ -536,8 +540,7 @@ MainWindow::MainWindow(QWidget *parent)
     resize(500, 250);
     setAcceptDrops(true);
 
-    QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
-    QSettings settings(iniPath, QSettings::IniFormat);
+    QSettings settings(configFilePath(), QSettings::IniFormat);
     int savedCodecId = settings.value("Codec/lastCodec", 0).toInt();
     if (savedCodecId == 1) {
         radio_av1->setChecked(true);
@@ -553,8 +556,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(group, &QButtonGroup::idToggled, this, [this](int id, bool checked) {
         if (checked) {
-            QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
-            QSettings settings(iniPath, QSettings::IniFormat);
+            QSettings settings(configFilePath(), QSettings::IniFormat);
             settings.setValue("Codec/lastCodec", id);
             if (!m_isDetecting) {
                 updateAccelCombo();

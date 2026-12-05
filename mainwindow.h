@@ -42,6 +42,7 @@ private slots:
 
 private:
     QString findFfmpegPath() const;
+    QString configFilePath() const;
     void setInputFile(const QString &filePath);
     void setEncodingUiState(bool isEncoding);
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
