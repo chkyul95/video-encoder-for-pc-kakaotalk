@@ -39,6 +39,7 @@ private slots:
     void updateAccelCombo();
 
 private:
+    QString findFfmpegPath() const;
     double getVideoDuration(const QString &ffmpegPath, const QString &inputPath);
     void detectSupportedEncoders(bool forceRefresh = false);
     static bool testEncoder(const QString &ffmpegPath, const QString &encoderName);
@@ -67,6 +68,7 @@ private:
     QString m_lastErrorLog;
 
     QSet<QString> m_supportedEncoders;
+    QThread* m_detectThread = nullptr;
     bool m_isDetecting = false;
 };
 #endif // MAINWINDOW_H

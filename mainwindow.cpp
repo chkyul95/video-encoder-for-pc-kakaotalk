@@ -1,8 +1,10 @@
 #include "mainwindow.h"
 
+#include <algorithm>
 #include <QDebug>
 #include <QMessageBox>
 #include <QRegularExpression>
+#include <QStandardPaths>
 
 static QString formatDuration(qint64 sec) {
     if (sec < 0) sec = 0;
@@ -17,6 +19,21 @@ static QString formatDuration(qint64 sec) {
         return QString("%1분 %2초").arg(m).arg(s, 2, 10, QChar('0'));
     }
     return QString("%1초").arg(s);
+}
+
+QString MainWindow::findFfmpegPath() const {
+    QString ffmpegName =
+#ifdef Q_OS_WIN
+        "ffmpeg.exe";
+#else
+        "ffmpeg";
+#endif
+    QString localPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
+    if (QFileInfo::exists(localPath)) {
+        return localPath;
+    }
+
+    return QStandardPaths::findExecutable("ffmpeg");
 }
 
 double MainWindow::getVideoDuration(const QString &ffmpegPath, const QString &inputPath) {
@@ -48,7 +65,22 @@ bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderNa
          << "-";
 
     process.start(ffmpegPath, args);
-    if (!process.waitForFinished(3500)) {
+    if (!process.waitForStarted(1000)) {
+        return false;
+    }
+
+    for (int i = 0; i < 35; ++i) {
+        if (QThread::currentThread()->isInterruptionRequested()) {
+            process.kill();
+            process.waitForFinished(500);
+            return false;
+        }
+        if (process.waitForFinished(100)) {
+            break;
+        }
+    }
+
+    if (process.state() != QProcess::NotRunning) {
         process.kill();
         process.waitForFinished(500);
         qDebug() << "[인코더 시간 초과(Timeout)]" << encoderName;
@@ -64,6 +96,16 @@ bool MainWindow::testEncoder(const QString &ffmpegPath, const QString &encoderNa
 
 void MainWindow::detectSupportedEncoders(bool forceRefresh) {
     if (m_isDetecting) return;
+
+    QString ffmpegPath = findFfmpegPath();
+    if (ffmpegPath.isEmpty()) {
+        accelCombo->clear();
+        accelCombo->addItem("FFmpeg 없음");
+        statusLabel->setText("FFmpeg를 찾을 수 없습니다.");
+        startButton->setEnabled(false);
+        QMessageBox::critical(this, "오류", "실행 폴더 또는 시스템 경로에서 FFmpeg를 찾을 수 없습니다.\nffmpeg 실행 파일을 프로그램과 같은 폴더에 넣어 주세요.");
+        return;
+    }
 
     QString iniPath = QDir(QCoreApplication::applicationDirPath()).filePath("config.ini");
     QSettings settings(iniPath, QSettings::IniFormat);
@@ -88,15 +130,7 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
     startButton->setEnabled(false);
     statusLabel->setText("시스템 하드웨어 가속 장치를 확인하고 있습니다...");
 
-    QString ffmpegName =
-#ifdef Q_OS_WIN
-        "ffmpeg.exe";
-#else
-        "ffmpeg";
-#endif
-    QString ffmpegPath = QDir(QCoreApplication::applicationDirPath()).filePath(ffmpegName);
-
-    auto *worker = QThread::create([this, ffmpegPath, iniPath]() {
+    m_detectThread = QThread::create([this, ffmpegPath, iniPath]() {
         QStringList candidates = {
             "libx265", "hevc_nvenc", "hevc_qsv", "hevc_amf",
             "libsvtav1", "av1_nvenc", "av1_qsv", "av1_amf"
@@ -110,24 +144,35 @@ void MainWindow::detectSupportedEncoders(bool forceRefresh) {
             }
         }
 
+        if (QThread::currentThread()->isInterruptionRequested()) {
+            return;
+        }
+
         QMetaObject::invokeMethod(this, [this, detected, iniPath]() {
             m_supportedEncoders = detected;
             m_isDetecting = false;
 
-            QSettings settings(iniPath, QSettings::IniFormat);
-            settings.setValue("Hardware/supportedEncoders", QStringList(detected.begin(), detected.end()));
-            settings.sync();
+            if (!detected.isEmpty()) {
+                QSettings settings(iniPath, QSettings::IniFormat);
+                settings.setValue("Hardware/supportedEncoders", QStringList(detected.begin(), detected.end()));
+                settings.sync();
+            }
 
             accelCombo->setEnabled(true);
             refreshAccelBtn->setEnabled(true);
             updateAccelCombo();
-            startButton->setEnabled(true);
-            statusLabel->setText("대기 중");
+            startButton->setEnabled(!detected.isEmpty());
+            statusLabel->setText(detected.isEmpty() ? "사용 가능한 인코더 없음" : "대기 중");
         }, Qt::QueuedConnection);
     });
 
-    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
-    worker->start();
+    connect(m_detectThread, &QThread::finished, this, [this]() {
+        if (m_detectThread) {
+            m_detectThread->deleteLater();
+            m_detectThread = nullptr;
+        }
+    });
+    m_detectThread->start();
 }
 
 void MainWindow::updateAccelCombo() {
@@ -452,6 +497,11 @@ MainWindow::MainWindow(QWidget *parent)
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
+    if (m_detectThread && m_detectThread->isRunning()) {
+        m_detectThread->requestInterruption();
+        m_detectThread->wait();
+    }
+
     if (m_process && m_process->state() != QProcess::NotRunning) {
         m_isCancelled = true;
         m_process->kill();
